@@ -26,6 +26,16 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    .thin-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
     canvas {
       display: block;
       width: 100%;
@@ -56,7 +66,7 @@
               BIM/IFC 2D & 3D Viewer & Quantity Inspector
             </h1>
             <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
-              Piles · Footings · Drop Panels
+              Spun & Square Piles · Footings · Drop Panels
             </span>
           </div>
           <p id="activeModelLabel" class="text-xs text-slate-500 mt-0.5">
@@ -80,6 +90,10 @@
             Auto-Straighten Grid
           </button>
           <span class="text-indigo-300">|</span>
+          <button id="btnSwapFootingAxes" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900" title="Rotate all Footings & Drop Panels by 90° to match pile group orientation">
+            Swap Footing 90°
+          </button>
+          <span class="text-indigo-300">|</span>
           <label for="gridAngleInput" class="text-[11px] font-medium text-indigo-700">Angle°:</label>
           <input id="gridAngleInput" type="number" step="0.1" value="0.0" class="w-16 px-1.5 py-0.5 text-xs font-mono bg-white border border-indigo-200 rounded-md text-slate-800 text-right focus:outline-none focus:border-indigo-500" />
         </div>
@@ -91,30 +105,87 @@
     </div>
   </header>
 
+  <!-- Grid Lines Management Bar (Add, Rename, Drag, Snap & Inline Edit) -->
+  <section class="bg-slate-900 text-slate-200 border-b border-slate-800 px-4 py-2">
+    <div class="max-w-[1720px] mx-auto flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-300">Grid Lines:</span>
+          <button id="btnToggleGrids" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-500 transition">
+            Grids: ON
+          </button>
+          <button id="btnToggleGridSnap" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-700 text-emerald-100 hover:bg-emerald-600 transition" title="Snap grid lines to pile centers while dragging">
+            Snap Pile: ON
+          </button>
+          <button id="btn2dToolGrid" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-amber-300 border border-amber-600/50 hover:bg-slate-700 transition" title="Switch 2D cursor to drag grid lines directly">
+            Move Grids Mode
+          </button>
+
+          <!-- Add Grid Form -->
+          <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-2 py-1">
+            <select id="newGridAxis" class="bg-slate-900 text-slate-200 border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] focus:outline-none">
+              <option value="V">Vertical (X)</option>
+              <option value="H">Horizontal (Y)</option>
+            </select>
+            <input id="newGridLabel" type="text" placeholder="Label (e.g. A, 1)" class="w-28 bg-slate-900 text-slate-100 border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] focus:outline-none focus:border-teal-400" />
+            <input id="newGridPos" type="number" step="0.1" placeholder="Pos (m)" class="w-22 bg-slate-900 text-slate-100 border border-slate-700 rounded-lg px-2 py-0.5 text-[11px] font-mono focus:outline-none focus:border-teal-400" />
+            <button id="btnAddGrid" type="button" class="px-2.5 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition">
+              + Add Grid
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span class="hidden md:inline text-[11px] text-slate-400 mr-1">Tip: Edit label/pos directly on chips or drag/double-click any grid line in 2D</span>
+          <button id="btnAutoGrids" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium transition">
+            Auto-Detect Grids
+          </button>
+          <button id="btnClearGrids" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-[11px] font-medium transition">
+            Clear Grids
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Scrollable Inline-Editable Grid Chips List -->
+      <div id="gridChipsContainer" class="flex items-center gap-1.5 overflow-x-auto thin-scroll pb-0.5 text-[11px]"></div>
+    </div>
+  </section>
+
   <!-- Main Workspace -->
   <main class="flex-1 max-w-[1720px] w-full mx-auto p-3 sm:p-4 flex flex-col gap-4">
 
     <!-- KPI Summary Cards -->
-    <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+    <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-500">Total Elements</p>
           <p id="kpiTotalCount" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</p>
-          <p id="kpiTotalSub" class="text-[11px] text-slate-400 mt-0.5">0 Piles · 0 Ftgs · 0 Drops</p>
+          <p id="kpiTotalSub" class="text-[11px] text-slate-400 mt-0.5">0 Spun · 0 Sq · 0 Ftgs · 0 Drops</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-xs">
+        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-xs">
           ALL
         </div>
       </div>
 
       <div class="bg-white rounded-2xl border border-teal-200 p-3.5 shadow-2xs flex items-center justify-between">
         <div>
-          <p class="text-xs font-medium text-teal-700">Piles (Spun / Square)</p>
-          <p id="kpiPileCount" class="text-xl sm:text-2xl font-bold text-teal-700 mt-0.5">0</p>
-          <p id="kpiPileSub" class="text-[11px] text-slate-500 mt-0.5">Total Length: 0.00 m</p>
+          <p class="text-xs font-medium text-teal-700">Spun Piles</p>
+          <p id="kpiSpunCount" class="text-xl sm:text-2xl font-bold text-teal-700 mt-0.5">0</p>
+          <p id="kpiSpunSub" class="text-[11px] text-slate-500 mt-0.5">TOC_Pile_Spun_Rc-R1</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center font-bold text-xs">
-          PILE
+        <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center font-bold text-xs">
+          SPUN
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-200 p-3.5 shadow-2xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-sky-700">Square Piles</p>
+          <p id="kpiSquareCount" class="text-xl sm:text-2xl font-bold text-sky-700 mt-0.5">0</p>
+          <p id="kpiSquareSub" class="text-[11px] text-slate-500 mt-0.5">TOC_Pile_Square_Rc-R0</p>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 flex items-center justify-center font-bold text-xs">
+          SQ
         </div>
       </div>
 
@@ -124,7 +195,7 @@
           <p id="kpiFootingCount" class="text-xl sm:text-2xl font-bold text-indigo-700 mt-0.5">0</p>
           <p id="kpiFootingSub" class="text-[11px] text-slate-500 mt-0.5">Footing Vol: 0.00 m³</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center font-bold text-xs">
+        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center font-bold text-xs">
           FTG
         </div>
       </div>
@@ -135,18 +206,18 @@
           <p id="kpiDropCount" class="text-xl sm:text-2xl font-bold text-amber-700 mt-0.5">0</p>
           <p id="kpiDropSub" class="text-[11px] text-slate-500 mt-0.5">Drop Vol: 0.00 m³</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-bold text-xs">
+        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-bold text-xs">
           DROP
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex items-center justify-between col-span-2 md:col-span-1">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-500">Concrete Volume & Elev.</p>
           <p id="kpiTotalVolume" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0.00 m³</p>
           <p id="kpiProgressSub" class="text-[11px] text-emerald-600 font-medium mt-0.5">Done: 0% · Z: 0.0 to 0.0 m</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold text-xs">
+        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold text-xs">
           m³
         </div>
       </div>
@@ -171,11 +242,15 @@
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
-            <!-- 2D Layer Visibility Toggles -->
+            <!-- 2D Layer Visibility Toggles (Spun vs Square Separated) -->
             <div class="flex items-center gap-2 text-xs bg-white px-2.5 py-1 rounded-lg border border-slate-200">
               <label class="inline-flex items-center gap-1 cursor-pointer select-none text-teal-700 font-semibold">
-                <input id="chkShowPiles2d" type="checkbox" checked class="rounded text-teal-600" />
-                Piles
+                <input id="chkShowSpun2d" type="checkbox" checked class="rounded text-teal-600" />
+                Spun
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none text-sky-700 font-semibold">
+                <input id="chkShowSquare2d" type="checkbox" checked class="rounded text-sky-600" />
+                Square
               </label>
               <label class="inline-flex items-center gap-1 cursor-pointer select-none text-indigo-700 font-semibold">
                 <input id="chkShowFootings2d" type="checkbox" checked class="rounded text-indigo-600" />
@@ -201,10 +276,36 @@
 
         <div class="relative h-[340px] sm:h-[390px] bg-slate-50 select-none">
           <canvas id="canvas2d"></canvas>
-          <div class="absolute top-2.5 right-3 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] text-slate-600 shadow-2xs">
-            Drag to Box-Select · Ctrl+Click to toggle · Wheel to Zoom
+
+          <!-- Floating Inline Quick-Editor when double-clicking a Grid Line / Bubble in 2D -->
+          <div id="gridQuickEditor" class="hidden absolute z-30 bg-slate-900/95 text-white border border-slate-600 rounded-xl p-2.5 shadow-xl text-xs w-56 flex flex-col gap-2">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-1">
+              <span id="gqeTitle" class="font-bold text-[11px] text-amber-300">Edit Grid Line</span>
+              <button id="btnCloseGqe" type="button" class="text-slate-400 hover:text-white text-xs font-bold leading-none">×</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-0.5">Grid Name</label>
+                <input id="gqeLabelInput" type="text" class="w-full px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-white text-xs font-semibold focus:outline-none focus:border-teal-400" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400 block mb-0.5">Pos (m)</label>
+                <input id="gqePosInput" type="number" step="0.1" class="w-full px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-white text-xs font-mono focus:outline-none focus:border-teal-400" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-1 pt-0.5">
+              <div class="flex items-center gap-1">
+                <button id="btnGqeNudgeMinus" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-mono">-0.1</button>
+                <button id="btnGqeNudgePlus" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-mono">+0.1</button>
+              </div>
+              <button id="btnGqeDelete" type="button" class="px-2 py-0.5 rounded bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-semibold">Delete</button>
+            </div>
           </div>
-          <div class="absolute bottom-2.5 left-3 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] text-slate-600 flex flex-wrap items-center gap-3 shadow-2xs">
+
+          <div class="absolute top-2.5 right-3 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] text-slate-600 shadow-2xs pointer-events-none">
+            Drag grid line/bubble to move · Double-click grid to rename · Wheel to Zoom
+          </div>
+          <div class="absolute bottom-2.5 left-3 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] text-slate-600 flex flex-wrap items-center gap-3 shadow-2xs pointer-events-none">
             <span class="inline-flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-full bg-teal-600 inline-block"></span> Spun Pile
             </span>
@@ -239,11 +340,15 @@
             </div>
           </div>
 
-          <!-- 3D Layer Visibility Toggles -->
+          <!-- 3D Layer Visibility Toggles (Spun vs Square Separated) -->
           <div class="flex items-center gap-2 text-xs bg-white px-2.5 py-1 rounded-lg border border-slate-200">
             <label class="inline-flex items-center gap-1 cursor-pointer select-none text-teal-700 font-semibold">
-              <input id="chkShowPiles3d" type="checkbox" checked class="rounded text-teal-600" />
-              Piles
+              <input id="chkShowSpun3d" type="checkbox" checked class="rounded text-teal-600" />
+              Spun
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-sky-700 font-semibold">
+              <input id="chkShowSquare3d" type="checkbox" checked class="rounded text-sky-600" />
+              Square
             </label>
             <label class="inline-flex items-center gap-1 cursor-pointer select-none text-indigo-700 font-semibold">
               <input id="chkShowFootings3d" type="checkbox" checked class="rounded text-indigo-600" />
@@ -270,7 +375,7 @@
     <!-- Bottom Split: Takeoff Schedule Table + Property & Batch Inspector -->
     <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
 
-      <!-- Left: Filterable Takeoff Table -->
+      <!-- Left: Filterable Takeoff Table (Tag/Mark, Len/Thk, Vol Removed) -->
       <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
         <div class="p-3.5 border-b border-slate-200 flex flex-col gap-2.5 bg-slate-50/60">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -287,7 +392,10 @@
             </div>
             <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
               <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200 font-semibold">
-                Piles: <strong id="badgePileTotal">0</strong>
+                Spun: <strong id="badgeSpunTotal">0</strong>
+              </span>
+              <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 font-semibold">
+                Square: <strong id="badgeSquareTotal">0</strong>
               </span>
               <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
                 Footings: <strong id="badgeFootingTotal">0</strong>
@@ -302,13 +410,15 @@
             <input
               id="searchInput"
               type="text"
-              placeholder="Search Tag, Family/Type, IFC Class, Zone, Rig, Date..."
+              placeholder="Search Family/Type, Category, Zone, Rig, Date..."
               class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-teal-500 bg-white"
             />
 
             <select id="categoryFilter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium bg-white text-slate-800 focus:outline-none focus:border-teal-500">
-              <option value="ALL">All Categories (Piles + Footings + Drop Panels)</option>
-              <option value="PILE">Piles Only (Spun / Square)</option>
+              <option value="ALL">All Categories (Spun + Square + Footings + Drops)</option>
+              <option value="SPUN">Spun Piles Only (TOC_Pile_Spun_Rc-R1)</option>
+              <option value="SQUARE">Square Piles Only (TOC_Pile_Square_Rc-R0)</option>
+              <option value="PILE">All Piles (Spun + Square)</option>
               <option value="FOOTING">Footings Only (Pile Caps)</option>
               <option value="DROPPANEL">Drop Panels Only</option>
             </select>
@@ -330,13 +440,10 @@
                 <th class="py-2.5 px-2.5 w-8 text-center">
                   <input id="chkSelectAllVisible" type="checkbox" class="rounded text-amber-600" title="Select / Deselect all filtered rows" />
                 </th>
-                <th class="py-2.5 px-2.5">Tag / Mark</th>
-                <th class="py-2.5 px-2.5">Category</th>
+                <th class="py-2.5 px-2.5">Category / Pile Type</th>
                 <th class="py-2.5 px-2.5">Family / Type</th>
                 <th class="py-2.5 px-2.5">Zone / Rig</th>
                 <th class="py-2.5 px-2.5">Date</th>
-                <th class="py-2.5 px-2.5 text-right">Len/Thk (m)</th>
-                <th class="py-2.5 px-2.5 text-right">Vol (m³)</th>
                 <th class="py-2.5 px-2.5 text-center">Status</th>
               </tr>
             </thead>
@@ -365,7 +472,7 @@
                 Batch Edit Selected (0 Elements)
               </h3>
               <p id="batchBreakdown" class="text-[11px] text-rose-800 mt-0.5">
-                0 Piles · 0 Footings · 0 Drop Panels · Vol: 0.00 m³
+                0 Spun · 0 Square · 0 Footings · 0 Drops · Vol: 0.00 m³
               </p>
             </div>
             <button id="btnBatchDeselect" class="px-2 py-1 rounded-lg bg-white border border-rose-300 text-[11px] font-semibold text-rose-900 hover:bg-rose-100">
@@ -416,7 +523,7 @@
         <div id="singleInspectorPanel" class="flex flex-col gap-3">
           <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-semibold text-slate-500">Tag / Mark</span>
+              <span class="text-[11px] font-semibold text-slate-500">Element Mark / ID</span>
               <span id="inspIfcClass" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
                 -
               </span>
@@ -514,13 +621,21 @@
     let allElements = [];
     let selectedIds = new Set();
     let alignAngleRad = 0;
-    let view2dMode = 'PLAN'; // 'PLAN' | 'ELEV'
-    let tool2dMode = 'BOX';  // 'BOX' | 'PAN'
+    let footingOffsetRad = 0;
+    let view2dMode = 'PLAN';  // 'PLAN' | 'ELEV'
+    let tool2dMode = 'BOX';   // 'BOX' | 'PAN' | 'GRID'
     let tool3dMode = 'ORBIT'; // 'ORBIT' | 'BOX'
     let pan2dX = 0;
     let pan2dY = 0;
     let zoom2d = 1.0;
     let drag2dState = null;
+
+    // Grid Lines State
+    let gridLines = [];
+    let showGrids = true;
+    let snapGridsToPiles = true;
+    let hoveredGridId = null;
+    let quickEditGridId = null;
 
     let toastTimer = null;
     function showToast(msg) {
@@ -535,7 +650,8 @@
     }
 
     // =========================================================================
-    // 2. 3-CATEGORY CLASSIFICATION: DROPPANEL vs PILE vs FOOTING
+    // 2. CLASSIFICATION: DROPPANEL vs SPUN PILE (TOC_Pile_Spun_Rc-R1) vs
+    //    SQUARE PILE (TOC_Pile_Square_Rc-R0) vs FOOTING
     // =========================================================================
     function classifyElement(ifcClass, rawText, props = {}) {
       const propValuesStr = Object.entries(props)
@@ -543,10 +659,26 @@
         .join(' ');
       const fullText = `${rawText} ${propValuesStr}`.toLowerCase();
 
-      // -----------------------------------------------------------------------
-      // CATEGORY 1: DROPPANEL ("Drop Panel") — Evaluated FIRST so DROP SQUARE
-      // or TOC_FDropPanel is NEVER misclassified as a Square Pile or Footing!
-      // -----------------------------------------------------------------------
+      // 1) Explicit Revit Family prefixes for Spun & Square Piles
+      const isExplicitSpunFamily = /toc_pile_spun_rc[\-_]?r1/i.test(fullText) || fullText.includes('toc_pile_spun');
+      const isExplicitSquareFamily = /toc_pile_square_rc[\-_]?r0/i.test(fullText) || fullText.includes('toc_pile_square');
+
+      if (isExplicitSpunFamily) {
+        return {
+          category: 'PILE',
+          categoryLabel: 'Spun Pile',
+          subType: 'Spun Pile'
+        };
+      }
+      if (isExplicitSquareFamily) {
+        return {
+          category: 'PILE',
+          categoryLabel: 'Square Pile',
+          subType: 'Square Pile'
+        };
+      }
+
+      // 2) Drop Panel
       const dropPanelKeywords = [
         'drop panel',
         'droppanel',
@@ -568,12 +700,8 @@
         };
       }
 
-      // -----------------------------------------------------------------------
-      // CATEGORY 2: PILE ("Pile") — Strip "pile cap" temporarily so pile caps
-      // fall cleanly into Footing while Revit piles under IfcFooting are kept.
-      // -----------------------------------------------------------------------
+      // 3) General Piles (Spun / Square / Bored / Micro)
       const textWithoutPileCap = fullText.replace(/pile[\s\-_]*cap/gi, ' ');
-
       const pileKeywords = [
         'spun pile',
         'square pile',
@@ -601,11 +729,11 @@
         !/\b(square[\s\-_]*(footing|pad|cap|drop|column))\b/i.test(textWithoutPileCap);
 
       if (ifcClass === 'IFCPILE' || hasExplicitPileKeyword || hasWordPile || hasSquarePile) {
-        let subType = 'Pile';
-        if (fullText.includes('spun') || fullText.includes('สปัน')) {
-          subType = 'Spun Pile';
-        } else if (fullText.includes('square') || fullText.includes('เหลี่ยม')) {
+        let subType = 'Spun Pile';
+        if (fullText.includes('square') || fullText.includes('เหลี่ยม')) {
           subType = 'Square Pile';
+        } else if (fullText.includes('spun') || fullText.includes('สปัน')) {
+          subType = 'Spun Pile';
         } else if (fullText.includes('bored') || fullText.includes('เจาะ')) {
           subType = 'Bored Pile';
         } else if (fullText.includes('micro')) {
@@ -613,14 +741,12 @@
         }
         return {
           category: 'PILE',
-          categoryLabel: 'Pile',
+          categoryLabel: subType,
           subType
         };
       }
 
-      // -----------------------------------------------------------------------
-      // CATEGORY 3: FOOTING ("Footing") — Remaining foundations & pile caps
-      // -----------------------------------------------------------------------
+      // 4) Footings / Pile Caps
       const footingKeywords = [
         'footing',
         'pile cap',
@@ -921,6 +1047,7 @@
         let height = 0;
         let isCircular = false;
         let solidCenter = [worldMat[12], worldMat[13], worldMat[14]];
+        let yawRad = Math.atan2(worldMat[1], worldMat[0]);
 
         function walkRep(id, currentMat, visited = new Set()) {
           if (!id || visited.has(id)) return;
@@ -976,6 +1103,9 @@
                 width = Math.max(width, rad * 2 * unitScale);
                 depth = width;
               } else if (profEnt.type === 'IFCRECTANGLEPROFILEDEF' || profEnt.type === 'IFCRECTANGLEHOLLOWPROFILEDEF') {
+                const profAxisMat = pArgs[2] && pArgs[2] !== '$' ? getAxis2Placement3DMatrix(parseRef(pArgs[2])) : mat4Identity();
+                const fullProfMat = mat4Multiply(solidMat, profAxisMat);
+                yawRad = Math.atan2(fullProfMat[1], fullProfMat[0]);
                 const xDim = parseFloat(pArgs[3]) || 0;
                 const yDim = parseFloat(pArgs[4]) || 0;
                 width = Math.max(width, xDim * unitScale);
@@ -986,7 +1116,7 @@
         }
 
         walkRep(repId, worldMat);
-        return { width, depth, height, isCircular, solidCenter };
+        return { width, depth, height, isCircular, solidCenter, yawRad };
       }
 
       const candidateClasses = new Set([
@@ -1048,7 +1178,6 @@
             h = propLen > 0 ? (propLen > 100 ? propLen / 1000 : propLen) : 19.92;
           }
         } else {
-          // Footing or Drop Panel
           if (dim3Match) {
             if (w <= 0) w = parseFloat(dim3Match[1]) / 1000;
             if (d <= 0) d = parseFloat(dim3Match[2]) / 1000;
@@ -1101,6 +1230,7 @@
           x: cx,
           y: cy,
           z: cz,
+          yawRad: geom.yawRad || 0,
           width: w,
           depth: d,
           lengthOrThick: h,
@@ -1116,13 +1246,12 @@
     }
 
     // =========================================================================
-    // 4. BUILT-IN REALISTIC SAMPLE DATASET
+    // 4. BUILT-IN REALISTIC SAMPLE DATASET (TOC_Pile_Spun_Rc-R1 & TOC_Pile_Square_Rc-R0)
     // =========================================================================
     function createRealisticSampleModel() {
       const items = [];
       let tagCounter = 818520;
 
-      // Rotated building grid (18.5 degrees) to verify orthogonal auto-straightening
       const angle = 18.5 * (Math.PI / 180);
       const cosA = Math.cos(angle);
       const sinA = Math.sin(angle);
@@ -1167,6 +1296,7 @@
             x: wx,
             y: wy,
             z: ftgCenterZ,
+            yawRad: angle,
             width: ftgSize,
             depth: ftgSize,
             lengthOrThick: ftgThick,
@@ -1205,12 +1335,12 @@
               id: `PILE-${tagCounter}`,
               mark: `${tagCounter}`,
               category: 'PILE',
-              categoryLabel: 'Pile',
+              categoryLabel: isSquareGroup ? 'Square Pile' : 'Spun Pile',
               subType: isSquareGroup ? 'Square Pile' : 'Spun Pile',
               ifcClass: 'IFCFOOTING',
               familyType: isSquareGroup
-                ? 'TOC_Pile_Square_R1:Square Pile_400×400_L20m'
-                : 'TOC_Pile_Spun_R1:Spun Pile_Dia600×100_L20m',
+                ? 'TOC_Pile_Square_Rc-R0:Square Pile_400×400_L20m'
+                : 'TOC_Pile_Spun_Rc-R1:Spun Pile_Dia600×100_L20m',
               zone,
               rig,
               workDate,
@@ -1218,6 +1348,7 @@
               x: pwx,
               y: pwy,
               z: pileCenterZ,
+              yawRad: angle,
               width: isSquareGroup ? 0.4 : 0.6,
               depth: isSquareGroup ? 0.4 : 0.6,
               lengthOrThick: pileLen,
@@ -1226,7 +1357,7 @@
               sectionText: isSquareGroup ? '400 × 400 mm' : 'Ø600 × 100 mm',
               status: isDriven ? 'Completed' : 'Pending',
               props: {
-                'Identity Data.Family': isSquareGroup ? 'TOC_Pile_Square_R1' : 'TOC_Pile_Spun_R1',
+                'Identity Data.Family': isSquareGroup ? 'TOC_Pile_Square_Rc-R0' : 'TOC_Pile_Spun_Rc-R1',
                 'Identity Data.Type': isSquareGroup ? 'Square Pile_400×400_L20m' : 'Spun Pile_Dia600×100_L20m',
                 'Identity Data.Zone': zone,
                 'Identity Data.Rig_ID': rig,
@@ -1241,25 +1372,16 @@
     }
 
     // =========================================================================
-    // 5. ORTHOGONAL GRID DETECTION & STRAIGHTENING (0° / 90° STRICT ALIGNMENT)
+    // 5. ORTHOGONAL GRID DETECTION & STRAIGHTENING + AUTO & CUSTOM GRID LINES
     // =========================================================================
-    /**
-     * Detects the exact dominant grid orientation of a rectangular building layout
-     * using nearest-neighbor / pairwise vector angle histogram mod 90° + PCA axis check,
-     * ensuring the long axis lies strictly horizontal (0°) and grid lines are 90° vertical.
-     */
     function computeOrthogonalGridAngle(items) {
       if (items.length < 2) return 0;
-
-      // Step 1: Build a high-resolution orientation histogram (0.1 degree bins mod 90°)
-      // from nearest-neighbor vectors (which follow exact column/pile grid lines)
-      const bins = new Float64Array(900); // 0.0 to 89.9 degrees
+      const bins = new Float64Array(900);
       const sampleCount = Math.min(items.length, 600);
       const stride = Math.max(1, Math.floor(items.length / sampleCount));
 
       for (let i = 0; i < items.length; i += stride) {
         const a = items[i];
-        // Find up to 4 nearest neighbors within reasonable grid spacing
         const neighbors = [];
         for (let j = 0; j < items.length; j++) {
           if (i === j) continue;
@@ -1276,7 +1398,6 @@
           let deg = (Math.atan2(nb.dy, nb.dx) * 180) / Math.PI;
           deg = ((deg % 90) + 90) % 90;
           const binIdx = Math.floor(deg * 10) % 900;
-          // Gaussian kernel vote around binIdx
           for (let offset = -4; offset <= 4; offset++) {
             const idx = (binIdx + offset + 900) % 900;
             bins[idx] += Math.exp(-(offset * offset) / 3.0);
@@ -1296,7 +1417,6 @@
       let gridAngleDeg = bestBin / 10.0;
       let rotRad = -(gridAngleDeg * Math.PI) / 180;
 
-      // Step 2: Check bounding box aspect ratio after rotation; if taller than wide, rotate +90°
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       for (const it of items) {
         const r = rotate2D(it.x, it.y, rotRad);
@@ -1309,11 +1429,48 @@
         rotRad += Math.PI / 2;
       }
 
-      // Normalize angle into [-90, 90] degrees
       let finalDeg = (rotRad * 180) / Math.PI;
       while (finalDeg > 90) finalDeg -= 180;
       while (finalDeg < -90) finalDeg += 180;
       return (finalDeg * Math.PI) / 180;
+    }
+
+    function autoAlignFootingsToPileGroups() {
+      const piles = allElements.filter(e => e.category === 'PILE');
+      if (piles.length === 0) return;
+
+      for (const el of allElements) {
+        if (el.category !== 'FOOTING' && el.category !== 'DROPPANEL') continue;
+        if (Math.abs(el.width - el.depth) < 0.25) continue;
+
+        const maxR = Math.max(el.width, el.depth) * 0.75;
+        const nearbyPiles = piles.filter(p => Math.hypot(p.x - el.x, p.y - el.y) <= maxR);
+        if (nearbyPiles.length < 2) continue;
+
+        const yaw = el.yawRad || 0;
+        const cosY = Math.cos(-yaw);
+        const sinY = Math.sin(-yaw);
+        let minLx = Infinity, maxLx = -Infinity, minLy = Infinity, maxLy = -Infinity;
+
+        for (const p of nearbyPiles) {
+          const dx = p.x - el.x;
+          const dy = p.y - el.y;
+          const lx = dx * cosY - dy * sinY;
+          const ly = dx * sinY + dy * cosY;
+          if (lx < minLx) minLx = lx;
+          if (lx > maxLx) maxLx = lx;
+          if (ly < minLy) minLy = ly;
+          if (ly > maxLy) maxLy = ly;
+        }
+
+        const pileSpanX = maxLx - minLx;
+        const pileSpanY = maxLy - minLy;
+
+        if ((el.width > el.depth && pileSpanY > pileSpanX + 0.15) ||
+            (el.depth > el.width && pileSpanX > pileSpanY + 0.15)) {
+          el.yawRad = yaw + Math.PI / 2;
+        }
+      }
     }
 
     function rotate2D(x, y, angle) {
@@ -1325,30 +1482,215 @@
       };
     }
 
+    function getModelPlanCenter() {
+      if (allElements.length === 0) return { cx: 0, cy: 0 };
+      let sumX = 0, sumY = 0;
+      for (const el of allElements) {
+        sumX += el.x;
+        sumY += el.y;
+      }
+      return {
+        cx: sumX / allElements.length,
+        cy: sumY / allElements.length
+      };
+    }
+
+    function nextAutoGridLabel(axis) {
+      const existing = gridLines.filter(g => g.axis === axis);
+      if (axis === 'V') {
+        const idx = existing.length;
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        if (idx < 26) return letters[idx];
+        return `A${idx - 25}`;
+      } else {
+        return String(existing.length + 1);
+      }
+    }
+
+    function autoDetectGridLines() {
+      if (allElements.length === 0) return [];
+      const footings = allElements.filter(e => e.category === 'FOOTING' || e.category === 'DROPPANEL');
+      const source = footings.length >= 2 ? footings : allElements;
+
+      const xs = [];
+      const ys = [];
+      for (const el of source) {
+        const r = rotate2D(el.x, el.y, alignAngleRad);
+        xs.push(r.x);
+        ys.push(r.y);
+      }
+
+      function clusterCoords(coords, tol = 0.75) {
+        const sorted = [...coords].sort((a, b) => a - b);
+        const clusters = [];
+        for (const val of sorted) {
+          const last = clusters[clusters.length - 1];
+          if (!last || Math.abs(val - last.avg) > tol) {
+            clusters.push({ sum: val, count: 1, avg: val });
+          } else {
+            last.sum += val;
+            last.count += 1;
+            last.avg = last.sum / last.count;
+          }
+        }
+        return clusters.map(c => Math.round(c.avg * 100) / 100);
+      }
+
+      const xCenters = clusterCoords(xs, 0.75);
+      const yCenters = clusterCoords(ys, 0.75);
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const detected = [];
+
+      xCenters.forEach((pos, idx) => {
+        const lbl = idx < 26 ? letters[idx] : `G${idx + 1}`;
+        detected.push({
+          id: `GRID-V-${Date.now()}-${idx}`,
+          axis: 'V',
+          label: lbl,
+          pos
+        });
+      });
+
+      yCenters.forEach((pos, idx) => {
+        detected.push({
+          id: `GRID-H-${Date.now()}-${idx}`,
+          axis: 'H',
+          label: String(idx + 1),
+          pos
+        });
+      });
+
+      return detected;
+    }
+
+    function renderGridChips() {
+      const container = document.getElementById('gridChipsContainer');
+      if (!container) return;
+      if (gridLines.length === 0) {
+        container.innerHTML = `<span class="text-slate-400 text-[11px]">No grid lines defined. Type a label/position and click <strong>+ Add Grid</strong>, or click <strong>Auto-Detect Grids</strong>.</span>`;
+        return;
+      }
+
+      container.innerHTML = gridLines.map(g => {
+        const isV = g.axis === 'V';
+        const pillCls = isV
+          ? 'bg-amber-950/90 text-amber-200 border-amber-700/70'
+          : 'bg-sky-950/90 text-sky-200 border-sky-700/70';
+        const badgeCls = isV
+          ? 'bg-amber-600 text-slate-950'
+          : 'bg-sky-500 text-slate-950';
+        return `
+          <div data-chip-id="${g.id}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border ${pillCls} shrink-0">
+            <button type="button" data-toggle-axis="${g.id}" class="px-1 rounded text-[10px] font-extrabold ${badgeCls}" title="Click to switch Vertical (X) / Horizontal (Y)">
+              ${g.axis === 'V' ? 'X' : 'Y'}
+            </button>
+            <input
+              type="text"
+              data-edit-label="${g.id}"
+              value="${String(g.label).replace(/"/g, '&quot;')}"
+              title="Click to rename grid"
+              class="w-11 bg-slate-900/90 text-white font-bold text-[11px] px-1 py-0.2 rounded border border-slate-700 focus:border-teal-400 focus:outline-none text-center"
+            />
+            <input
+              type="number"
+              step="0.1"
+              data-edit-pos="${g.id}"
+              value="${g.pos.toFixed(2)}"
+              title="Edit coordinate (m)"
+              class="w-15 bg-slate-900/90 text-slate-200 font-mono text-[10px] px-1 py-0.2 rounded border border-slate-700 focus:border-teal-400 focus:outline-none text-right"
+            />
+            <span class="text-[10px] opacity-70">m</span>
+            <button type="button" data-del-grid="${g.id}" class="ml-0.5 px-1 hover:text-white text-rose-300 font-bold leading-none" title="Remove grid">×</button>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-toggle-axis]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.getAttribute('data-toggle-axis');
+          const g = gridLines.find(x => x.id === gid);
+          if (!g) return;
+          g.axis = g.axis === 'V' ? 'H' : 'V';
+          gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
+          renderGridChips();
+          render2DCanvas();
+          rebuild3DGrids();
+        });
+      });
+
+      container.querySelectorAll('[data-edit-label]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const gid = inp.getAttribute('data-edit-label');
+          const g = gridLines.find(x => x.id === gid);
+          if (!g) return;
+          g.label = inp.value;
+          render2DCanvas();
+          rebuild3DGrids();
+        });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') inp.blur();
+        });
+      });
+
+      container.querySelectorAll('[data-edit-pos]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const gid = inp.getAttribute('data-edit-pos');
+          const g = gridLines.find(x => x.id === gid);
+          const val = parseFloat(inp.value);
+          if (!g || Number.isNaN(val)) return;
+          g.pos = Math.round(val * 1000) / 1000;
+          gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
+          renderGridChips();
+          render2DCanvas();
+          rebuild3DGrids();
+        });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') inp.blur();
+        });
+      });
+
+      container.querySelectorAll('[data-del-grid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.getAttribute('data-del-grid');
+          gridLines = gridLines.filter(x => x.id !== gid);
+          if (quickEditGridId === gid) closeGridQuickEditor();
+          renderGridChips();
+          render2DCanvas();
+          rebuild3DGrids();
+        });
+      });
+    }
+
     function getVisibleElements2D() {
-      const showPiles = document.getElementById('chkShowPiles2d').checked;
+      const showSpun = document.getElementById('chkShowSpun2d').checked;
+      const showSquare = document.getElementById('chkShowSquare2d').checked;
       const showFootings = document.getElementById('chkShowFootings2d').checked;
       const showDrops = document.getElementById('chkShowDrops2d').checked;
-      return allElements.filter(el =>
-        (el.category === 'PILE' && showPiles) ||
-        (el.category === 'FOOTING' && showFootings) ||
-        (el.category === 'DROPPANEL' && showDrops)
-      );
+      return allElements.filter(el => {
+        if (el.category === 'PILE') {
+          return el.subType === 'Square Pile' ? showSquare : showSpun;
+        }
+        return (el.category === 'FOOTING' && showFootings) ||
+               (el.category === 'DROPPANEL' && showDrops);
+      });
     }
 
     function getVisibleElements3D() {
-      const showPiles = document.getElementById('chkShowPiles3d').checked;
+      const showSpun = document.getElementById('chkShowSpun3d').checked;
+      const showSquare = document.getElementById('chkShowSquare3d').checked;
       const showFootings = document.getElementById('chkShowFootings3d').checked;
       const showDrops = document.getElementById('chkShowDrops3d').checked;
-      return allElements.filter(el =>
-        (el.category === 'PILE' && showPiles) ||
-        (el.category === 'FOOTING' && showFootings) ||
-        (el.category === 'DROPPANEL' && showDrops)
-      );
+      return allElements.filter(el => {
+        if (el.category === 'PILE') {
+          return el.subType === 'Square Pile' ? showSquare : showSpun;
+        }
+        return (el.category === 'FOOTING' && showFootings) ||
+               (el.category === 'DROPPANEL' && showDrops);
+      });
     }
 
     // =========================================================================
-    // 6. 2D CANVAS PLAN & ELEVATION RENDERER + MARQUEE BOX MULTI-SELECT
+    // 6. 2D CANVAS PLAN & ELEVATION RENDERER + DRAG/SNAP GRID LINES + BOX SELECT
     // =========================================================================
     const canvas2d = document.getElementById('canvas2d');
     const ctx2d = canvas2d.getContext('2d');
@@ -1376,6 +1718,18 @@
         maxY = Math.max(maxY, p.py + padY);
       }
 
+      if (showGrids && view2dMode === 'PLAN') {
+        for (const g of gridLines) {
+          if (g.axis === 'V') {
+            minX = Math.min(minX, g.pos - 1);
+            maxX = Math.max(maxX, g.pos + 1);
+          } else {
+            minY = Math.min(minY, g.pos - 1);
+            maxY = Math.max(maxY, g.pos + 1);
+          }
+        }
+      }
+
       const spanX = Math.max(1, maxX - minX);
       const spanY = Math.max(1, maxY - minY);
       const margin = 36;
@@ -1385,12 +1739,101 @@
       const centerY = (minY + maxY) / 2;
 
       return {
+        W,
+        H,
         scale,
         centerX,
         centerY,
         toScreenX: (wx) => W / 2 + pan2dX + (wx - centerX) * scale,
-        toScreenY: (wy) => H / 2 + pan2dY - (wy - centerY) * scale
+        toScreenY: (wy) => H / 2 + pan2dY - (wy - centerY) * scale,
+        toWorldX: (sx) => centerX + (sx - W / 2 - pan2dX) / scale,
+        toWorldY: (sy) => centerY - (sy - H / 2 - pan2dY) / scale
       };
+    }
+
+    function findHitGridLine2D(sx, sy, tf, allowFullLine = true) {
+      if (!tf || !showGrids || view2dMode !== 'PLAN' || gridLines.length === 0) return null;
+      let best = null;
+      let bestDist = Infinity;
+
+      for (const g of gridLines) {
+        if (g.axis === 'V') {
+          const gx = tf.toScreenX(g.pos);
+          const distTopBubble = Math.hypot(sx - gx, sy - 12);
+          const distBotBubble = Math.hypot(sx - gx, sy - (tf.H - 12));
+          const distBubble = Math.min(distTopBubble, distBotBubble);
+          const distLine = Math.abs(sx - gx);
+
+          if (distBubble <= 13) {
+            if (distBubble < bestDist) {
+              bestDist = distBubble;
+              best = g;
+            }
+          } else if (allowFullLine && distLine <= 6 && sy >= 12 && sy <= tf.H - 12) {
+            if (distLine + 2 < bestDist) {
+              bestDist = distLine + 2;
+              best = g;
+            }
+          }
+        } else {
+          const gy = tf.toScreenY(g.pos);
+          const distLeftBubble = Math.hypot(sx - 12, sy - gy);
+          const distRightBubble = Math.hypot(sx - (tf.W - 12), sy - gy);
+          const distBubble = Math.min(distLeftBubble, distRightBubble);
+          const distLine = Math.abs(sy - gy);
+
+          if (distBubble <= 13) {
+            if (distBubble < bestDist) {
+              bestDist = distBubble;
+              best = g;
+            }
+          } else if (allowFullLine && distLine <= 6 && sx >= 12 && sx <= tf.W - 12) {
+            if (distLine + 2 < bestDist) {
+              bestDist = distLine + 2;
+              best = g;
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    function snapGridCoordToPileCenter(axis, rawWorldCoord, pointerScreenX, pointerScreenY, tf) {
+      if (!snapGridsToPiles) {
+        return { pos: Math.round(rawWorldCoord * 100) / 100, snapped: false, snapPt: null };
+      }
+      const piles = allElements.filter(e => e.category === 'PILE');
+      if (piles.length === 0) {
+        return { pos: Math.round(rawWorldCoord * 100) / 100, snapped: false, snapPt: null };
+      }
+
+      const worldTol = Math.max(0.35, 14 / tf.scale);
+      let bestCoord = rawWorldCoord;
+      let bestScore = Infinity;
+      let bestSnapPt = null;
+
+      for (const p of piles) {
+        const r = rotate2D(p.x, p.y, alignAngleRad);
+        const candidateAxisVal = axis === 'V' ? r.x : r.y;
+        const axisDiff = Math.abs(candidateAxisVal - rawWorldCoord);
+
+        if (axisDiff <= worldTol) {
+          const psx = tf.toScreenX(r.x);
+          const psy = tf.toScreenY(r.y);
+          const pointerDist = Math.hypot(psx - pointerScreenX, psy - pointerScreenY);
+          const score = axisDiff * tf.scale + pointerDist * 0.15;
+          if (score < bestScore) {
+            bestScore = score;
+            bestCoord = candidateAxisVal;
+            bestSnapPt = { x: r.x, y: r.y };
+          }
+        }
+      }
+
+      if (bestSnapPt) {
+        return { pos: Math.round(bestCoord * 1000) / 1000, snapped: true, snapPt: bestSnapPt };
+      }
+      return { pos: Math.round(rawWorldCoord * 100) / 100, snapped: false, snapPt: null };
     }
 
     function render2DCanvas() {
@@ -1438,29 +1881,43 @@
         const py = view2dMode === 'PLAN' ? r.y : el.z;
         const sx = tf.toScreenX(px);
         const sy = tf.toScreenY(py);
+        const totalYaw = (el.yawRad || 0) + footingOffsetRad + alignAngleRad;
         const sw = Math.max(9, el.width * tf.scale);
         const sh = view2dMode === 'PLAN'
           ? Math.max(9, el.depth * tf.scale)
           : Math.max(6, el.lengthOrThick * tf.scale);
 
+        const canvasRot = view2dMode === 'PLAN' ? -totalYaw : 0;
+
         const isSelected = selectedIds.has(el.id);
+        ctx2d.save();
+        ctx2d.translate(sx, sy);
+        if (view2dMode === 'PLAN') {
+          ctx2d.rotate(canvasRot);
+        }
         ctx2d.fillStyle = isSelected ? 'rgba(244, 63, 94, 0.35)' : 'rgba(99, 102, 241, 0.16)';
         ctx2d.strokeStyle = isSelected ? '#e11d48' : '#4f46e5';
         ctx2d.lineWidth = isSelected ? 2.2 : 1.25;
 
         ctx2d.beginPath();
-        ctx2d.roundRect(sx - sw / 2, sy - sh / 2, sw, sh, 2.5);
+        ctx2d.roundRect(-sw / 2, -sh / 2, sw, sh, 2.5);
         ctx2d.fill();
         ctx2d.stroke();
+        ctx2d.restore();
+
+        const cosR = Math.abs(Math.cos(canvasRot));
+        const sinR = Math.abs(Math.sin(canvasRot));
+        const boundW = sw * cosR + sh * sinR;
+        const boundH = sw * sinR + sh * cosR;
 
         hitBoxes2d.push({
           id: el.id,
           cx: sx,
           cy: sy,
-          x1: sx - sw / 2,
-          y1: sy - sh / 2,
-          x2: sx + sw / 2,
-          y2: sy + sh / 2,
+          x1: sx - boundW / 2,
+          y1: sy - boundH / 2,
+          x2: sx + boundW / 2,
+          y2: sy + boundH / 2,
           priority: 1
         });
       }
@@ -1472,34 +1929,48 @@
         const py = view2dMode === 'PLAN' ? r.y : el.z;
         const sx = tf.toScreenX(px);
         const sy = tf.toScreenY(py);
+        const totalYaw = (el.yawRad || 0) + footingOffsetRad + alignAngleRad;
         const sw = Math.max(9, el.width * tf.scale);
         const sh = view2dMode === 'PLAN'
           ? Math.max(9, el.depth * tf.scale)
           : Math.max(6, el.lengthOrThick * tf.scale);
 
+        const canvasRot = view2dMode === 'PLAN' ? -totalYaw : 0;
+
         const isSelected = selectedIds.has(el.id);
+        ctx2d.save();
+        ctx2d.translate(sx, sy);
+        if (view2dMode === 'PLAN') {
+          ctx2d.rotate(canvasRot);
+        }
         ctx2d.fillStyle = isSelected ? 'rgba(244, 63, 94, 0.35)' : 'rgba(245, 158, 11, 0.22)';
         ctx2d.strokeStyle = isSelected ? '#e11d48' : '#d97706';
         ctx2d.lineWidth = isSelected ? 2.2 : 1.35;
 
         ctx2d.beginPath();
-        ctx2d.roundRect(sx - sw / 2, sy - sh / 2, sw, sh, 2.5);
+        ctx2d.roundRect(-sw / 2, -sh / 2, sw, sh, 2.5);
         ctx2d.fill();
         ctx2d.stroke();
+        ctx2d.restore();
+
+        const cosR = Math.abs(Math.cos(canvasRot));
+        const sinR = Math.abs(Math.sin(canvasRot));
+        const boundW = sw * cosR + sh * sinR;
+        const boundH = sw * sinR + sh * cosR;
 
         hitBoxes2d.push({
           id: el.id,
           cx: sx,
           cy: sy,
-          x1: sx - sw / 2,
-          y1: sy - sh / 2,
-          x2: sx + sw / 2,
-          y2: sy + sh / 2,
+          x1: sx - boundW / 2,
+          y1: sy - boundH / 2,
+          x2: sx + boundW / 2,
+          y2: sy + boundH / 2,
           priority: 1.5
         });
       }
 
-      // Draw Piles on top (Teal / Sky Blue; Rose when selected)
+      // Draw Piles on top (Teal = Spun / Sky Blue = Square; Rose when selected)
       for (const el of piles) {
         const r = rotate2D(el.x, el.y, alignAngleRad);
         const px = r.x;
@@ -1538,7 +2009,9 @@
         } else {
           const sw = Math.max(3, el.width * tf.scale);
           const sh = Math.max(12, el.lengthOrThick * tf.scale);
-          ctx2d.fillStyle = isSelected ? '#f43f5e' : '#0d9488';
+          ctx2d.fillStyle = isSelected
+            ? '#f43f5e'
+            : (el.subType === 'Square Pile' ? '#0284c7' : '#0d9488');
           ctx2d.strokeStyle = isSelected ? '#881337' : '#115e59';
           ctx2d.lineWidth = 1;
           ctx2d.fillRect(sx - sw / 2, sy - sh / 2, sw, sh);
@@ -1555,6 +2028,104 @@
             priority: 2
           });
         }
+      }
+
+      // Draw User / Auto-Detected Grid Lines in Plan View
+      if (showGrids && view2dMode === 'PLAN' && gridLines.length > 0) {
+        ctx2d.save();
+        ctx2d.font = '600 8px Inter, sans-serif';
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+
+        const isDraggingGrid = drag2dState && drag2dState.mode === 'GRID';
+
+        for (const g of gridLines) {
+          const isActiveGrid = (isDraggingGrid && drag2dState.gridId === g.id) || (hoveredGridId === g.id);
+          const isSnapped = isDraggingGrid && drag2dState.gridId === g.id && drag2dState.snapped;
+
+          if (g.axis === 'V') {
+            const sx = tf.toScreenX(g.pos);
+            if (sx < 14 || sx > W - 14) continue;
+            ctx2d.strokeStyle = isSnapped
+              ? 'rgba(16, 185, 129, 0.9)'
+              : (isActiveGrid ? 'rgba(217, 119, 6, 0.9)' : 'rgba(217, 119, 6, 0.38)');
+            ctx2d.lineWidth = isActiveGrid ? 2.0 : 1;
+            ctx2d.setLineDash([4, 4]);
+            ctx2d.beginPath();
+            ctx2d.moveTo(sx, 20);
+            ctx2d.lineTo(sx, H - 20);
+            ctx2d.stroke();
+            ctx2d.setLineDash([]);
+
+            [12, H - 12].forEach(by => {
+              ctx2d.fillStyle = isSnapped ? '#ecfdf5' : (isActiveGrid ? '#fef3c7' : '#fffbeb');
+              ctx2d.strokeStyle = isSnapped ? '#059669' : '#d97706';
+              ctx2d.lineWidth = isActiveGrid ? 1.6 : 1;
+              ctx2d.beginPath();
+              ctx2d.arc(sx, by, 8, 0, Math.PI * 2);
+              ctx2d.fill();
+              ctx2d.stroke();
+
+              ctx2d.fillStyle = isSnapped ? '#065f46' : '#92400e';
+              ctx2d.fillText(g.label, sx, by + 0.5);
+            });
+          } else {
+            const sy = tf.toScreenY(g.pos);
+            if (sy < 18 || sy > H - 22) continue;
+            ctx2d.strokeStyle = isSnapped
+              ? 'rgba(16, 185, 129, 0.9)'
+              : (isActiveGrid ? 'rgba(2, 132, 199, 0.9)' : 'rgba(2, 132, 199, 0.38)');
+            ctx2d.lineWidth = isActiveGrid ? 2.0 : 1;
+            ctx2d.setLineDash([4, 4]);
+            ctx2d.beginPath();
+            ctx2d.moveTo(20, sy);
+            ctx2d.lineTo(W - 20, sy);
+            ctx2d.stroke();
+            ctx2d.setLineDash([]);
+
+            [12, W - 12].forEach(bx => {
+              ctx2d.fillStyle = isSnapped ? '#ecfdf5' : (isActiveGrid ? '#e0f2fe' : '#f0f9ff');
+              ctx2d.strokeStyle = isSnapped ? '#059669' : '#0284c7';
+              ctx2d.lineWidth = isActiveGrid ? 1.6 : 1;
+              ctx2d.beginPath();
+              ctx2d.arc(bx, sy, 8, 0, Math.PI * 2);
+              ctx2d.fill();
+              ctx2d.stroke();
+
+              ctx2d.fillStyle = isSnapped ? '#065f46' : '#075985';
+              ctx2d.fillText(g.label, bx, sy + 0.5);
+            });
+          }
+        }
+
+        if (isDraggingGrid) {
+          const activeG = gridLines.find(x => x.id === drag2dState.gridId);
+          if (drag2dState.snapped && drag2dState.snapPt) {
+            const snapSx = tf.toScreenX(drag2dState.snapPt.x);
+            const snapSy = tf.toScreenY(drag2dState.snapPt.y);
+            ctx2d.strokeStyle = '#059669';
+            ctx2d.lineWidth = 1.6;
+            ctx2d.beginPath();
+            ctx2d.arc(snapSx, snapSy, 7.5, 0, Math.PI * 2);
+            ctx2d.stroke();
+          }
+          if (activeG) {
+            const tagText = drag2dState.snapped
+              ? `Snap ${activeG.label}: ${activeG.pos.toFixed(2)}m`
+              : `Grid ${activeG.label}: ${activeG.pos.toFixed(2)}m`;
+            ctx2d.font = '600 9px Inter, sans-serif';
+            const tw = ctx2d.measureText(tagText).width + 12;
+            const bx = Math.min(W - tw - 8, Math.max(22, drag2dState.curX + 12));
+            const by = Math.max(22, drag2dState.curY - 18);
+            ctx2d.fillStyle = drag2dState.snapped ? 'rgba(6, 95, 70, 0.94)' : 'rgba(15, 23, 42, 0.92)';
+            ctx2d.beginPath();
+            ctx2d.roundRect(bx, by, tw, 16, 4);
+            ctx2d.fill();
+            ctx2d.fillStyle = '#ffffff';
+            ctx2d.fillText(tagText, bx + tw / 2, by + 8.5);
+          }
+        }
+        ctx2d.restore();
       }
 
       // Draw active 2D Marquee Box if dragging
@@ -1580,6 +2151,24 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
 
+      const hitGrid = findHitGridLine2D(mx, my, current2dTransform, true);
+      if (hitGrid && (tool2dMode === 'GRID' || !e.shiftKey)) {
+        drag2dState = {
+          mode: 'GRID',
+          gridId: hitGrid.id,
+          axis: hitGrid.axis,
+          startX: mx,
+          startY: my,
+          curX: mx,
+          curY: my,
+          snapped: false,
+          snapPt: null
+        };
+        canvas2d.style.cursor = hitGrid.axis === 'V' ? 'ew-resize' : 'ns-resize';
+        render2DCanvas();
+        return;
+      }
+
       const useMarquee = (tool2dMode === 'BOX' || e.shiftKey);
       drag2dState = {
         mode: useMarquee ? 'MARQUEE' : 'PAN',
@@ -1593,13 +2182,55 @@
       };
     });
 
-    window.addEventListener('mousemove', (e) => {
-      if (!drag2dState) return;
+    canvas2d.addEventListener('dblclick', (e) => {
       const rect = canvas2d.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
+      const hitGrid = findHitGridLine2D(mx, my, current2dTransform, true);
+      if (hitGrid) {
+        openGridQuickEditor(hitGrid, mx, my, rect.width, rect.height);
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const rect = canvas2d.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      if (!drag2dState) {
+        if (mx >= 0 && mx <= rect.width && my >= 0 && my <= rect.height) {
+          const hoverGrid = findHitGridLine2D(mx, my, current2dTransform, true);
+          const nextHoverId = hoverGrid ? hoverGrid.id : null;
+          if (nextHoverId !== hoveredGridId) {
+            hoveredGridId = nextHoverId;
+            render2DCanvas();
+          }
+          if (hoverGrid) {
+            canvas2d.style.cursor = hoverGrid.axis === 'V' ? 'ew-resize' : 'ns-resize';
+          } else {
+            canvas2d.style.cursor = tool2dMode === 'PAN' ? 'grab' : (tool2dMode === 'GRID' ? 'move' : 'crosshair');
+          }
+        }
+        return;
+      }
+
       drag2dState.curX = mx;
       drag2dState.curY = my;
+
+      if (drag2dState.mode === 'GRID' && current2dTransform) {
+        const g = gridLines.find(x => x.id === drag2dState.gridId);
+        if (g) {
+          const rawWorld = g.axis === 'V'
+            ? current2dTransform.toWorldX(mx)
+            : current2dTransform.toWorldY(my);
+          const snapRes = snapGridCoordToPileCenter(g.axis, rawWorld, mx, my, current2dTransform);
+          g.pos = snapRes.pos;
+          drag2dState.snapped = snapRes.snapped;
+          drag2dState.snapPt = snapRes.snapPt;
+        }
+        render2DCanvas();
+        return;
+      }
 
       if (drag2dState.mode === 'PAN') {
         pan2dX = drag2dState.origPanX + (mx - drag2dState.startX);
@@ -1608,12 +2239,30 @@
       render2DCanvas();
     });
 
-    window.addEventListener('mouseup', (e) => {
+    window.addEventListener('mouseup', () => {
       if (!drag2dState) return;
       const dist = Math.hypot(drag2dState.curX - drag2dState.startX, drag2dState.curY - drag2dState.startY);
 
+      if (drag2dState.mode === 'GRID') {
+        const movedGrid = gridLines.find(x => x.id === drag2dState.gridId);
+        const wasSnapped = drag2dState.snapped;
+        drag2dState = null;
+        canvas2d.style.cursor = tool2dMode === 'PAN' ? 'grab' : (tool2dMode === 'GRID' ? 'move' : 'crosshair');
+        gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
+        renderGridChips();
+        render2DCanvas();
+        rebuild3DGrids();
+        if (movedGrid && dist >= 3) {
+          showToast(
+            wasSnapped
+              ? `Grid "${movedGrid.label}" snapped to pile center (${movedGrid.pos.toFixed(2)} m)`
+              : `Moved Grid "${movedGrid.label}" to ${movedGrid.pos.toFixed(2)} m`
+          );
+        }
+        return;
+      }
+
       if (dist < 4) {
-        // Single click hit test
         const mx = drag2dState.curX;
         const my = drag2dState.curY;
         const hits = hitBoxes2d
@@ -1631,7 +2280,6 @@
           setSelection([], false);
         }
       } else if (drag2dState.mode === 'MARQUEE') {
-        // Marquee box intersection
         const bx1 = Math.min(drag2dState.startX, drag2dState.curX);
         const by1 = Math.min(drag2dState.startY, drag2dState.curY);
         const bx2 = Math.max(drag2dState.startX, drag2dState.curX);
@@ -1691,15 +2339,16 @@
     dirLight2.position.set(-50, 40, -60);
     scene.add(dirLight2);
 
-    const grid3d = new THREE.GridHelper(180, 36, 0x334155, 0x1e293b);
-    scene.add(grid3d);
-
-    const pilesGroup3d = new THREE.Group();
+    const spunPilesGroup3d = new THREE.Group();
+    const squarePilesGroup3d = new THREE.Group();
     const footingsGroup3d = new THREE.Group();
     const dropsGroup3d = new THREE.Group();
-    scene.add(pilesGroup3d);
+    const customGridsGroup3d = new THREE.Group();
+    scene.add(spunPilesGroup3d);
+    scene.add(squarePilesGroup3d);
     scene.add(footingsGroup3d);
     scene.add(dropsGroup3d);
+    scene.add(customGridsGroup3d);
 
     const meshMap3d = new Map();
     const raycaster3d = new THREE.Raycaster();
@@ -1718,21 +2367,57 @@
     });
     resize3D();
 
+    function rebuild3DGrids() {
+      while (customGridsGroup3d.children.length > 0) {
+        customGridsGroup3d.remove(customGridsGroup3d.children[0]);
+      }
+      if (!showGrids || gridLines.length === 0 || allElements.length === 0) return;
+
+      const { cx, cy } = getModelPlanCenter();
+      const rotCenter = rotate2D(cx, cy, alignAngleRad);
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const el of allElements) {
+        const r = rotate2D(el.x - cx, el.y - cy, alignAngleRad);
+        minX = Math.min(minX, r.x - 4);
+        maxX = Math.max(maxX, r.x + 4);
+        minY = Math.min(minY, r.y - 4);
+        maxY = Math.max(maxY, r.y + 4);
+      }
+
+      for (const g of gridLines) {
+        if (g.axis === 'V') {
+          const localX = g.pos - rotCenter.x;
+          const pts = [
+            new THREE.Vector3(localX, 0.05, -minY),
+            new THREE.Vector3(localX, 0.05, -maxY)
+          ];
+          const geo = new THREE.BufferGeometry().setFromPoints(pts);
+          const mat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.65 });
+          customGridsGroup3d.add(new THREE.Line(geo, mat));
+        } else {
+          const localY = g.pos - rotCenter.y;
+          const pts = [
+            new THREE.Vector3(minX, 0.05, -localY),
+            new THREE.Vector3(maxX, 0.05, -localY)
+          ];
+          const geo = new THREE.BufferGeometry().setFromPoints(pts);
+          const mat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
+          customGridsGroup3d.add(new THREE.Line(geo, mat));
+        }
+      }
+    }
+
     function rebuild3DScene() {
-      while (pilesGroup3d.children.length > 0) pilesGroup3d.remove(pilesGroup3d.children[0]);
+      while (spunPilesGroup3d.children.length > 0) spunPilesGroup3d.remove(spunPilesGroup3d.children[0]);
+      while (squarePilesGroup3d.children.length > 0) squarePilesGroup3d.remove(squarePilesGroup3d.children[0]);
       while (footingsGroup3d.children.length > 0) footingsGroup3d.remove(footingsGroup3d.children[0]);
       while (dropsGroup3d.children.length > 0) dropsGroup3d.remove(dropsGroup3d.children[0]);
       meshMap3d.clear();
 
       if (allElements.length === 0) return;
 
-      let sumX = 0, sumY = 0;
-      for (const el of allElements) {
-        sumX += el.x;
-        sumY += el.y;
-      }
-      const cx = sumX / allElements.length;
-      const cy = sumY / allElements.length;
+      const { cx, cy } = getModelPlanCenter();
 
       for (const el of allElements) {
         const rot = rotate2D(el.x - cx, el.y - cy, alignAngleRad);
@@ -1741,6 +2426,7 @@
         const tz = -rot.y;
 
         if (el.category === 'PILE') {
+          const isSq = el.subType === 'Square Pile';
           const radius = Math.max(0.18, el.width / 2);
           const height = Math.max(1.0, el.lengthOrThick);
           const geo = el.isCircular
@@ -1748,9 +2434,7 @@
             : new THREE.BoxGeometry(el.width, height, el.depth);
 
           const isSelected = selectedIds.has(el.id);
-          const baseColor = isSelected
-            ? 0xf43f5e
-            : (el.subType === 'Square Pile' ? 0x0284c7 : 0x14b8a6);
+          const baseColor = isSelected ? 0xf43f5e : (isSq ? 0x0284c7 : 0x14b8a6);
 
           const mat = new THREE.MeshStandardMaterial({
             color: baseColor,
@@ -1759,8 +2443,11 @@
           });
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.set(tx, ty, tz);
+          mesh.rotation.y = (el.yawRad || 0) + alignAngleRad;
           mesh.userData = { elementId: el.id };
-          pilesGroup3d.add(mesh);
+
+          if (isSq) squarePilesGroup3d.add(mesh);
+          else spunPilesGroup3d.add(mesh);
           meshMap3d.set(el.id, mesh);
         } else if (el.category === 'DROPPANEL') {
           const w = Math.max(0.5, el.width);
@@ -1777,6 +2464,7 @@
           });
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.set(tx, ty, tz);
+          mesh.rotation.y = (el.yawRad || 0) + footingOffsetRad + alignAngleRad;
           mesh.userData = { elementId: el.id };
 
           const edges = new THREE.EdgesGeometry(geo);
@@ -1803,6 +2491,7 @@
           });
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.set(tx, ty, tz);
+          mesh.rotation.y = (el.yawRad || 0) + footingOffsetRad + alignAngleRad;
           mesh.userData = { elementId: el.id };
 
           const edges = new THREE.EdgesGeometry(geo);
@@ -1945,13 +2634,13 @@
           }
         }
       } else if (dist < 4) {
-        // Single click raycast in 3D
         pointer3d.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointer3d.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
         raycaster3d.setFromCamera(pointer3d, camera);
         const targets = [
-          ...(document.getElementById('chkShowPiles3d').checked ? pilesGroup3d.children : []),
+          ...(document.getElementById('chkShowSpun3d').checked ? spunPilesGroup3d.children : []),
+          ...(document.getElementById('chkShowSquare3d').checked ? squarePilesGroup3d.children : []),
           ...(document.getElementById('chkShowFootings3d').checked ? footingsGroup3d.children : []),
           ...(document.getElementById('chkShowDrops3d').checked ? dropsGroup3d.children : [])
         ];
@@ -2001,12 +2690,12 @@
       }
 
       if (count > 1) {
-        // Multi-Select Batch Editor Mode
         batchPanel.classList.remove('hidden');
         singlePanel.classList.add('hidden');
 
         const selectedEls = allElements.filter(e => selectedIds.has(e.id));
-        const pCnt = selectedEls.filter(e => e.category === 'PILE').length;
+        const spunCnt = selectedEls.filter(e => e.category === 'PILE' && e.subType !== 'Square Pile').length;
+        const sqCnt = selectedEls.filter(e => e.category === 'PILE' && e.subType === 'Square Pile').length;
         const fCnt = selectedEls.filter(e => e.category === 'FOOTING').length;
         const dCnt = selectedEls.filter(e => e.category === 'DROPPANEL').length;
         const sumVol = selectedEls.reduce((acc, x) => acc + (x.volume || 0), 0);
@@ -2015,11 +2704,11 @@
         badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300';
 
         document.getElementById('batchTitle').textContent = `Batch Edit Selected (${count} Elements)`;
-        document.getElementById('batchBreakdown').textContent = `${pCnt} Piles · ${fCnt} Footings · ${dCnt} Drop Panels · Vol: ${sumVol.toFixed(2)} m³`;
+        document.getElementById('batchBreakdown').textContent =
+          `${spunCnt} Spun · ${sqCnt} Square · ${fCnt} Footings · ${dCnt} Drops · Vol: ${sumVol.toFixed(2)} m³`;
         document.getElementById('hud3dOverlay').innerHTML =
-          `Multi-Select Active: <strong>${count} elements</strong> (${pCnt} Piles, ${fCnt} Footings, ${dCnt} Drop Panels) — Ready for batch editing`;
+          `Multi-Select Active: <strong>${count} elements</strong> (${spunCnt} Spun, ${sqCnt} Square, ${fCnt} Footings, ${dCnt} Drops) — Ready for batch editing`;
       } else if (count === 1) {
-        // Single Element Inspector Mode
         batchPanel.classList.add('hidden');
         singlePanel.classList.remove('hidden');
 
@@ -2027,10 +2716,15 @@
         const el = allElements.find(x => x.id === onlyId);
         if (el) {
           if (el.category === 'PILE') {
-            badge.textContent = `Pile (${el.subType})`;
-            badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200';
+            if (el.subType === 'Square Pile') {
+              badge.textContent = 'Square Pile';
+              badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200';
+            } else {
+              badge.textContent = 'Spun Pile';
+              badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200';
+            }
           } else if (el.category === 'DROPPANEL') {
-            badge.textContent = `Drop Panel`;
+            badge.textContent = 'Drop Panel';
             badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
           } else {
             badge.textContent = `Footing (${el.subType})`;
@@ -2056,7 +2750,7 @@
             : '<span class="text-slate-400">No additional IFC Property Sets</span>';
 
           document.getElementById('hud3dOverlay').innerHTML =
-            `Selected: <strong>${el.mark}</strong> · <span class="text-teal-300">${el.categoryLabel} (${el.subType})</span> · ${el.zone} / ${el.rig} · ${el.familyType}`;
+            `Selected: <strong>${el.mark}</strong> · <span class="text-teal-300">${el.categoryLabel}</span> · ${el.zone} / ${el.rig} · ${el.familyType}`;
 
           if (scrollTable) {
             const row = document.querySelector(`#elementsTableBody tr[data-id="${CSS.escape(onlyId)}"]`);
@@ -2064,7 +2758,6 @@
           }
         }
       } else {
-        // Nothing Selected
         batchPanel.classList.add('hidden');
         singlePanel.classList.remove('hidden');
         badge.textContent = 'None';
@@ -2091,10 +2784,13 @@
 
     function refreshKPIsAndZones() {
       const piles = allElements.filter(e => e.category === 'PILE');
+      const spunPiles = piles.filter(e => e.subType !== 'Square Pile');
+      const squarePiles = piles.filter(e => e.subType === 'Square Pile');
       const footings = allElements.filter(e => e.category === 'FOOTING');
       const drops = allElements.filter(e => e.category === 'DROPPANEL');
 
-      const totalPileLen = piles.reduce((acc, p) => acc + (p.lengthOrThick || 0), 0);
+      const totalSpunLen = spunPiles.reduce((acc, p) => acc + (p.lengthOrThick || 0), 0);
+      const totalSquareLen = squarePiles.reduce((acc, p) => acc + (p.lengthOrThick || 0), 0);
       const totalFootingVol = footings.reduce((acc, f) => acc + (f.volume || 0), 0);
       const totalDropVol = drops.reduce((acc, d) => acc + (d.volume || 0), 0);
       const totalVol = allElements.reduce((acc, x) => acc + (x.volume || 0), 0);
@@ -2112,10 +2808,13 @@
         : 'Z: 0.0 to 0.0 m';
 
       document.getElementById('kpiTotalCount').textContent = allElements.length.toLocaleString();
-      document.getElementById('kpiTotalSub').textContent = `${piles.length} Piles · ${footings.length} Ftgs · ${drops.length} Drops`;
+      document.getElementById('kpiTotalSub').textContent = `${spunPiles.length} Spun · ${squarePiles.length} Sq · ${footings.length} Ftgs · ${drops.length} Drops`;
 
-      document.getElementById('kpiPileCount').textContent = piles.length.toLocaleString();
-      document.getElementById('kpiPileSub').textContent = `Total Length: ${totalPileLen.toFixed(2)} m`;
+      document.getElementById('kpiSpunCount').textContent = spunPiles.length.toLocaleString();
+      document.getElementById('kpiSpunSub').textContent = `Len: ${totalSpunLen.toFixed(1)} m · Spun_Rc-R1`;
+
+      document.getElementById('kpiSquareCount').textContent = squarePiles.length.toLocaleString();
+      document.getElementById('kpiSquareSub').textContent = `Len: ${totalSquareLen.toFixed(1)} m · Square_Rc-R0`;
 
       document.getElementById('kpiFootingCount').textContent = footings.length.toLocaleString();
       document.getElementById('kpiFootingSub').textContent = `Footing Vol: ${totalFootingVol.toFixed(2)} m³`;
@@ -2126,7 +2825,8 @@
       document.getElementById('kpiTotalVolume').textContent = `${totalVol.toFixed(2)} m³`;
       document.getElementById('kpiProgressSub').textContent = `Done: ${pct}% · ${zRangeText}`;
 
-      document.getElementById('badgePileTotal').textContent = piles.length.toLocaleString();
+      document.getElementById('badgeSpunTotal').textContent = spunPiles.length.toLocaleString();
+      document.getElementById('badgeSquareTotal').textContent = squarePiles.length.toLocaleString();
       document.getElementById('badgeFootingTotal').textContent = footings.length.toLocaleString();
       document.getElementById('badgeDropTotal').textContent = drops.length.toLocaleString();
 
@@ -2144,7 +2844,14 @@
       const zoneRigFilter = document.getElementById('zoneFilter').value;
 
       return allElements.filter(el => {
-        if (cat !== 'ALL' && el.category !== cat) return false;
+        if (cat === 'SPUN') {
+          if (el.category !== 'PILE' || el.subType === 'Square Pile') return false;
+        } else if (cat === 'SQUARE') {
+          if (el.category !== 'PILE' || el.subType !== 'Square Pile') return false;
+        } else if (cat !== 'ALL' && el.category !== cat) {
+          return false;
+        }
+
         const zr = `${el.zone} · ${el.rig}`;
         if (zoneRigFilter !== 'ALL' && zr !== zoneRigFilter) return false;
         if (!q) return true;
@@ -2168,8 +2875,15 @@
         const isSelected = selectedIds.has(el.id);
 
         let catBadgeClass = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        let catDisplay = el.categoryLabel;
         if (el.category === 'PILE') {
-          catBadgeClass = 'bg-teal-50 text-teal-700 border-teal-200';
+          if (el.subType === 'Square Pile') {
+            catBadgeClass = 'bg-sky-50 text-sky-700 border-sky-200';
+            catDisplay = 'Square Pile';
+          } else {
+            catBadgeClass = 'bg-teal-50 text-teal-700 border-teal-200';
+            catDisplay = 'Spun Pile';
+          }
         } else if (el.category === 'DROPPANEL') {
           catBadgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
         }
@@ -2184,19 +2898,16 @@
             <td class="py-2 px-2.5 text-center" onclick="event.stopPropagation()">
               <input type="checkbox" data-chk-id="${el.id}" ${isSelected ? 'checked' : ''} class="row-chk rounded text-rose-600" />
             </td>
-            <td class="py-2 px-2.5 font-semibold text-slate-900 whitespace-nowrap">${el.mark}</td>
             <td class="py-2 px-2.5 whitespace-nowrap">
               <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${catBadgeClass}">
-                ${el.categoryLabel}
+                ${catDisplay}
               </span>
             </td>
-            <td class="py-2 px-2.5 text-slate-700 max-w-[260px] truncate" title="${el.familyType}">
+            <td class="py-2 px-2.5 text-slate-700 max-w-[300px] truncate" title="${el.familyType}">
               ${el.familyType}
             </td>
             <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${el.zone} · ${el.rig}</td>
             <td class="py-2 px-2.5 font-mono text-xs text-slate-600 whitespace-nowrap">${el.workDate || '-'}</td>
-            <td class="py-2 px-2.5 text-right font-mono text-slate-800">${el.lengthOrThick.toFixed(2)}</td>
-            <td class="py-2 px-2.5 text-right font-mono text-slate-800">${el.volume.toFixed(3)}</td>
             <td class="py-2 px-2.5 text-center whitespace-nowrap">
               <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadgeClass}">
                 ${el.status}
@@ -2230,12 +2941,17 @@
       pan2dY = 0;
       zoom2d = 1.0;
 
+      autoAlignFootingsToPileGroups();
       alignAngleRad = computeOrthogonalGridAngle(allElements);
       document.getElementById('gridAngleInput').value = ((alignAngleRad * 180) / Math.PI).toFixed(1);
       document.getElementById('activeModelLabel').textContent = labelText;
 
+      gridLines = autoDetectGridLines();
+      renderGridChips();
+
       refreshKPIsAndZones();
       rebuild3DScene();
+      rebuild3DGrids();
       render2DCanvas();
 
       if (allElements.length > 0) {
@@ -2246,8 +2962,180 @@
     }
 
     // =========================================================================
-    // 9. EVENT LISTENERS & ANIMATION LOOP
+    // 9. EVENT LISTENERS (GRID LINES, IFC UPLOAD, INSPECTOR, ANIMATION LOOP)
     // =========================================================================
+    document.getElementById('btnToggleGrids').addEventListener('click', (e) => {
+      showGrids = !showGrids;
+      e.target.textContent = showGrids ? 'Grids: ON' : 'Grids: OFF';
+      e.target.className = showGrids
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-500 transition'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
+      render2DCanvas();
+      rebuild3DGrids();
+    });
+
+    document.getElementById('btnToggleGridSnap').addEventListener('click', (e) => {
+      snapGridsToPiles = !snapGridsToPiles;
+      e.target.textContent = snapGridsToPiles ? 'Snap Pile: ON' : 'Snap Pile: OFF';
+      e.target.className = snapGridsToPiles
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-700 text-emerald-100 hover:bg-emerald-600 transition'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
+    });
+
+    function openGridQuickEditor(gridObj, mx, my, canvasW, canvasH) {
+      const box = document.getElementById('gridQuickEditor');
+      if (!box || !gridObj) return;
+      quickEditGridId = gridObj.id;
+      document.getElementById('gqeTitle').textContent =
+        `Edit ${gridObj.axis === 'V' ? 'Vertical (X)' : 'Horizontal (Y)'} Grid`;
+      document.getElementById('gqeLabelInput').value = gridObj.label;
+      document.getElementById('gqePosInput').value = gridObj.pos.toFixed(2);
+
+      const left = Math.min(Math.max(12, mx + 12), Math.max(12, canvasW - 236));
+      const top = Math.min(Math.max(12, my + 12), Math.max(12, canvasH - 135));
+      box.style.left = `${left}px`;
+      box.style.top = `${top}px`;
+      box.classList.remove('hidden');
+      document.getElementById('gqeLabelInput').focus();
+      document.getElementById('gqeLabelInput').select();
+    }
+
+    function closeGridQuickEditor() {
+      const box = document.getElementById('gridQuickEditor');
+      if (box) box.classList.add('hidden');
+      quickEditGridId = null;
+    }
+
+    document.getElementById('btnCloseGqe').addEventListener('click', closeGridQuickEditor);
+
+    document.getElementById('gqeLabelInput').addEventListener('input', (e) => {
+      const g = gridLines.find(x => x.id === quickEditGridId);
+      if (!g) return;
+      g.label = e.target.value;
+      renderGridChips();
+      render2DCanvas();
+      rebuild3DGrids();
+    });
+
+    document.getElementById('gqePosInput').addEventListener('input', (e) => {
+      const g = gridLines.find(x => x.id === quickEditGridId);
+      const val = parseFloat(e.target.value);
+      if (!g || Number.isNaN(val)) return;
+      g.pos = Math.round(val * 1000) / 1000;
+      renderGridChips();
+      render2DCanvas();
+      rebuild3DGrids();
+    });
+
+    ['gqeLabelInput', 'gqePosInput'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          closeGridQuickEditor();
+        }
+      });
+    });
+
+    document.getElementById('btnGqeNudgeMinus').addEventListener('click', () => {
+      const g = gridLines.find(x => x.id === quickEditGridId);
+      if (!g) return;
+      g.pos = Math.round((g.pos - 0.1) * 1000) / 1000;
+      document.getElementById('gqePosInput').value = g.pos.toFixed(2);
+      renderGridChips();
+      render2DCanvas();
+      rebuild3DGrids();
+    });
+
+    document.getElementById('btnGqeNudgePlus').addEventListener('click', () => {
+      const g = gridLines.find(x => x.id === quickEditGridId);
+      if (!g) return;
+      g.pos = Math.round((g.pos + 0.1) * 1000) / 1000;
+      document.getElementById('gqePosInput').value = g.pos.toFixed(2);
+      renderGridChips();
+      render2DCanvas();
+      rebuild3DGrids();
+    });
+
+    document.getElementById('btnGqeDelete').addEventListener('click', () => {
+      if (!quickEditGridId) return;
+      gridLines = gridLines.filter(x => x.id !== quickEditGridId);
+      closeGridQuickEditor();
+      renderGridChips();
+      render2DCanvas();
+      rebuild3DGrids();
+      showToast('Deleted grid line');
+    });
+
+    function addCustomGridLine() {
+      const axis = document.getElementById('newGridAxis').value;
+      const rawLabel = document.getElementById('newGridLabel').value.trim();
+      const rawPosStr = document.getElementById('newGridPos').value.trim();
+
+      const label = rawLabel || nextAutoGridLabel(axis);
+      let pos = parseFloat(rawPosStr);
+
+      if (Number.isNaN(pos)) {
+        const sameAxis = gridLines.filter(g => g.axis === axis).sort((a, b) => a.pos - b.pos);
+        if (sameAxis.length > 0) {
+          pos = Math.round((sameAxis[sameAxis.length - 1].pos + 6.0) * 100) / 100;
+        } else if (current2dTransform) {
+          pos = Math.round((axis === 'V' ? current2dTransform.centerX : current2dTransform.centerY) * 100) / 100;
+        } else {
+          pos = 0;
+        }
+      }
+
+      gridLines.push({
+        id: `GRID-${axis}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        axis,
+        label,
+        pos
+      });
+
+      gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
+
+      document.getElementById('newGridLabel').value = '';
+      document.getElementById('newGridPos').value = '';
+
+      if (!showGrids) {
+        showGrids = true;
+        const btn = document.getElementById('btnToggleGrids');
+        btn.textContent = 'Grids: ON';
+        btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-500 transition';
+      }
+
+      renderGridChips();
+      render2DCanvas();
+      rebuild3DGrids();
+      showToast(`Added ${axis === 'V' ? 'Vertical' : 'Horizontal'} Grid "${label}" at ${pos.toFixed(2)} m`);
+    }
+
+    document.getElementById('btnAddGrid').addEventListener('click', addCustomGridLine);
+    ['newGridLabel', 'newGridPos'].forEach(inpId => {
+      document.getElementById(inpId).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addCustomGridLine();
+        }
+      });
+    });
+
+    document.getElementById('btnAutoGrids').addEventListener('click', () => {
+      gridLines = autoDetectGridLines();
+      renderGridChips();
+      render2DCanvas();
+      rebuild3DGrids();
+      showToast(`Auto-detected ${gridLines.length} orthogonal grid lines`);
+    });
+
+    document.getElementById('btnClearGrids').addEventListener('click', () => {
+      gridLines = [];
+      closeGridQuickEditor();
+      renderGridChips();
+      render2DCanvas();
+      rebuild3DGrids();
+      showToast('Cleared all grid lines');
+    });
+
     document.getElementById('ifcFileInput').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -2258,14 +3146,15 @@
           showToast('No pile or foundation elements found in this IFC file.');
           return;
         }
-        const pileCnt = parsed.filter(x => x.category === 'PILE').length;
+        const spunCnt = parsed.filter(x => x.category === 'PILE' && x.subType !== 'Square Pile').length;
+        const sqCnt = parsed.filter(x => x.category === 'PILE' && x.subType === 'Square Pile').length;
         const ftgCnt = parsed.filter(x => x.category === 'FOOTING').length;
         const dropCnt = parsed.filter(x => x.category === 'DROPPANEL').length;
         loadDataset(
           parsed,
-          `File: ${file.name} (${pileCnt} Piles · ${ftgCnt} Footings · ${dropCnt} Drop Panels)`
+          `File: ${file.name} (${spunCnt} Spun · ${sqCnt} Square · ${ftgCnt} Footings · ${dropCnt} Drop Panels)`
         );
-        showToast(`Loaded ${file.name}: ${pileCnt} Piles, ${ftgCnt} Footings & ${dropCnt} Drop Panels`);
+        showToast(`Loaded ${file.name}: ${spunCnt} Spun, ${sqCnt} Square, ${ftgCnt} Footings & ${dropCnt} Drop Panels`);
       } catch (err) {
         console.error(err);
         showToast('Error parsing IFC file.');
@@ -2284,9 +3173,19 @@
       pan2dX = 0;
       pan2dY = 0;
       zoom2d = 1.0;
+      gridLines = autoDetectGridLines();
+      renderGridChips();
       rebuild3DScene();
+      rebuild3DGrids();
       render2DCanvas();
       showToast('Grid auto-straightened to orthogonal 0°/90° alignment.');
+    });
+
+    document.getElementById('btnSwapFootingAxes').addEventListener('click', () => {
+      footingOffsetRad = footingOffsetRad === 0 ? Math.PI / 2 : 0;
+      rebuild3DScene();
+      render2DCanvas();
+      showToast(footingOffsetRad === 0 ? 'Reset Footing orientation (0°)' : 'Rotated Footings & Drop Panels by 90°');
     });
 
     document.getElementById('gridAngleInput').addEventListener('input', (e) => {
@@ -2294,6 +3193,7 @@
       if (Number.isNaN(deg)) return;
       alignAngleRad = (deg * Math.PI) / 180;
       rebuild3DScene();
+      rebuild3DGrids();
       render2DCanvas();
     });
 
@@ -2308,19 +3208,39 @@
       controls.update();
     });
 
-    // 2D Tool Modes (Box Select vs Pan)
+    // 2D Tool Modes (Box Select vs Pan vs Move Grids)
+    function update2dToolButtons() {
+      const boxBtn = document.getElementById('btn2dToolBox');
+      const panBtn = document.getElementById('btn2dToolPan');
+      const gridBtn = document.getElementById('btn2dToolGrid');
+      boxBtn.className = tool2dMode === 'BOX'
+        ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-600 text-white transition'
+        : 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+      panBtn.className = tool2dMode === 'PAN'
+        ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white transition'
+        : 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+      gridBtn.className = tool2dMode === 'GRID'
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500 text-slate-950 transition'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-amber-300 border border-amber-600/50 hover:bg-slate-700 transition';
+    }
+
     document.getElementById('btn2dToolBox').addEventListener('click', () => {
       tool2dMode = 'BOX';
-      document.getElementById('btn2dToolBox').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-600 text-white transition';
-      document.getElementById('btn2dToolPan').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+      update2dToolButtons();
       canvas2d.style.cursor = 'crosshair';
     });
 
     document.getElementById('btn2dToolPan').addEventListener('click', () => {
       tool2dMode = 'PAN';
-      document.getElementById('btn2dToolPan').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white transition';
-      document.getElementById('btn2dToolBox').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+      update2dToolButtons();
       canvas2d.style.cursor = 'grab';
+    });
+
+    document.getElementById('btn2dToolGrid').addEventListener('click', () => {
+      tool2dMode = tool2dMode === 'GRID' ? 'BOX' : 'GRID';
+      update2dToolButtons();
+      canvas2d.style.cursor = tool2dMode === 'GRID' ? 'move' : 'crosshair';
+      showToast(tool2dMode === 'GRID' ? 'Move Grids Mode ON: Drag any grid line on 2D plan' : 'Returned to Box Select Mode');
     });
     canvas2d.style.cursor = 'crosshair';
 
@@ -2359,12 +3279,16 @@
     });
 
     // Layer Visibility Toggles (2D & 3D)
-    document.getElementById('chkShowPiles2d').addEventListener('change', render2DCanvas);
+    document.getElementById('chkShowSpun2d').addEventListener('change', render2DCanvas);
+    document.getElementById('chkShowSquare2d').addEventListener('change', render2DCanvas);
     document.getElementById('chkShowFootings2d').addEventListener('change', render2DCanvas);
     document.getElementById('chkShowDrops2d').addEventListener('change', render2DCanvas);
 
-    document.getElementById('chkShowPiles3d').addEventListener('change', (e) => {
-      pilesGroup3d.visible = e.target.checked;
+    document.getElementById('chkShowSpun3d').addEventListener('change', (e) => {
+      spunPilesGroup3d.visible = e.target.checked;
+    });
+    document.getElementById('chkShowSquare3d').addEventListener('change', (e) => {
+      squarePilesGroup3d.visible = e.target.checked;
     });
     document.getElementById('chkShowFootings3d').addEventListener('change', (e) => {
       footingsGroup3d.visible = e.target.checked;
@@ -2432,7 +3356,6 @@
         updatedCount++;
       }
 
-      // Reset batch inputs after applying
       document.getElementById('batchZone').value = '';
       document.getElementById('batchRig').value = '';
       document.getElementById('batchDate').value = '';
