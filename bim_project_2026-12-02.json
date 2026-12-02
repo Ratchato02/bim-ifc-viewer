@@ -1,13 +1,212 @@
 {
   "version": 2,
-  "savedAt": "2026-12-02T13:23:38.829Z",
+  "savedAt": "2026-12-02T13:47:10.953Z",
   "isCustomLoadedModel": true,
   "activeModelLabelText": "File: Project Piling 2.ifc (890 Spun · 1192 Square · 314 Footings · 674 Drop Panels)",
   "alignAngleRad": 1.2740903539558606,
   "footingOffsetRad": 0,
   "showGrids": true,
   "snapGridsToPiles": true,
-  "gridLines": [],
+  "gridLines": [
+    {
+      "id": "GRID-H-1796219218012-562",
+      "axis": "H",
+      "label": "BH",
+      "pos": -70
+    },
+    {
+      "id": "GRID-H-1796219207451-547",
+      "axis": "H",
+      "label": "BG",
+      "pos": -64
+    },
+    {
+      "id": "GRID-H-1796219196119-171",
+      "axis": "H",
+      "label": "BF",
+      "pos": -58
+    },
+    {
+      "id": "GRID-H-1796219186169-535",
+      "axis": "H",
+      "label": "BE",
+      "pos": -53.5
+    },
+    {
+      "id": "GRID-H-1796219175021-406",
+      "axis": "H",
+      "label": "BD",
+      "pos": -43.5
+    },
+    {
+      "id": "GRID-H-1796219151180-881",
+      "axis": "H",
+      "label": "BC",
+      "pos": -32.5
+    },
+    {
+      "id": "GRID-H-1796219132879-328",
+      "axis": "H",
+      "label": "BB",
+      "pos": -21.5
+    },
+    {
+      "id": "GRID-H-1796218983692-560",
+      "axis": "H",
+      "label": "BA",
+      "pos": -11.5
+    },
+    {
+      "id": "GRID-H-1796219081594-957",
+      "axis": "H",
+      "label": "BA'",
+      "pos": -3
+    },
+    {
+      "id": "GRID-V-1796218459618-572",
+      "axis": "V",
+      "label": "1",
+      "pos": 0
+    },
+    {
+      "id": "GRID-V-1796218528943-649",
+      "axis": "V",
+      "label": "2",
+      "pos": 10
+    },
+    {
+      "id": "GRID-V-1796218539441-635",
+      "axis": "V",
+      "label": "3",
+      "pos": 20
+    },
+    {
+      "id": "GRID-V-1796218581623-597",
+      "axis": "V",
+      "label": "4",
+      "pos": 30
+    },
+    {
+      "id": "GRID-V-1796218585908-633",
+      "axis": "V",
+      "label": "5",
+      "pos": 40
+    },
+    {
+      "id": "GRID-V-1796218596544-534",
+      "axis": "V",
+      "label": "6",
+      "pos": 52
+    },
+    {
+      "id": "GRID-V-1796218604381-813",
+      "axis": "V",
+      "label": "7",
+      "pos": 64
+    },
+    {
+      "id": "GRID-V-1796218621077-708",
+      "axis": "V",
+      "label": "8",
+      "pos": 76
+    },
+    {
+      "id": "GRID-V-1796218645285-445",
+      "axis": "V",
+      "label": "9",
+      "pos": 88
+    },
+    {
+      "id": "GRID-V-1796218660670-64",
+      "axis": "V",
+      "label": "10",
+      "pos": 100
+    },
+    {
+      "id": "GRID-V-1796218743993-806",
+      "axis": "V",
+      "label": "11",
+      "pos": 110
+    },
+    {
+      "id": "GRID-V-1796218779330-431",
+      "axis": "V",
+      "label": "12",
+      "pos": 122
+    },
+    {
+      "id": "GRID-V-1796218794910-490",
+      "axis": "V",
+      "label": "13",
+      "pos": 132
+    },
+    {
+      "id": "GRID-V-1796218806979-238",
+      "axis": "V",
+      "label": "14",
+      "pos": 140
+    },
+    {
+      "id": "GRID-V-1796218844914-398",
+      "axis": "V",
+      "label": "15",
+      "pos": 148
+    },
+    {
+      "id": "GRID-V-1796218885746-532",
+      "axis": "V",
+      "label": "16",
+      "pos": 156
+    },
+    {
+      "id": "GRID-V-1796218892406-732",
+      "axis": "V",
+      "label": "17",
+      "pos": 164
+    },
+    {
+      "id": "GRID-V-1796218902366-220",
+      "axis": "V",
+      "label": "18",
+      "pos": 175
+    },
+    {
+      "id": "GRID-V-1796218914311-964",
+      "axis": "V",
+      "label": "19",
+      "pos": 185
+    },
+    {
+      "id": "GRID-V-1796218924568-330",
+      "axis": "V",
+      "label": "20",
+      "pos": 194
+    },
+    {
+      "id": "GRID-V-1796218932028-677",
+      "axis": "V",
+      "label": "21",
+      "pos": 204
+    },
+    {
+      "id": "GRID-V-1796218939758-157",
+      "axis": "V",
+      "label": "22",
+      "pos": 215
+    },
+    {
+      "id": "GRID-V-1796218946410-222",
+      "axis": "V",
+      "label": "23",
+      "pos": 223
+    },
+    {
+      "id": "GRID-V-1796218953998-797",
+      "axis": "V",
+      "label": "24",
+      "pos": 231
+    }
+  ],
   "elements": [
     {
       "id": "0NZhL37UXBZOzqj0ReywKw",
