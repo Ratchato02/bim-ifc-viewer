@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIM/IFC 2D & 3D Viewer — Piles & Foundations Inspector</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation & File Toolbar -->
+  <header class="bg-white border-b border-slate-200 px-4 py-3 shadow-2xs sticky top-0 z-30">
+    <div class="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-sm shadow-2xs">
+          BIM
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+              BIM/IFC 2D & 3D Viewer & Quantity Inspector
+            </h1>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+              Piles · Footings · Drop Panels
+            </span>
+          </div>
+          <p id="activeModelLabel" class="text-xs text-slate-500 mt-0.5">
+            Active Model: PFM_STR_FACTORY_PH2_detached.ifc (Built-in Sample Dataset)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-2xs transition">
+          <span>Open .IFC File</span>
+          <input id="ifcFileInput" type="file" accept=".ifc" class="hidden" />
+        </label>
+
+        <button id="btnLoadSample" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium transition">
+          Load Sample
+        </button>
+
+        <div class="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 rounded-xl px-2.5 py-1.5">
+          <button id="btnAlignHorizontal" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900" title="Auto-detect dominant building axis and align strictly orthogonal">
+            Auto-Straighten Grid
+          </button>
+          <span class="text-indigo-300">|</span>
+          <label for="gridAngleInput" class="text-[11px] font-medium text-indigo-700">Angle°:</label>
+          <input id="gridAngleInput" type="number" step="0.1" value="0.0" class="w-16 px-1.5 py-0.5 text-xs font-mono bg-white border border-indigo-200 rounded-md text-slate-800 text-right focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <button id="btnResetCamera" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium transition">
+          Reset View
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1720px] w-full mx-auto p-3 sm:p-4 flex flex-col gap-4">
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Total Elements</p>
+          <p id="kpiTotalCount" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</p>
+          <p id="kpiTotalSub" class="text-[11px] text-slate-400 mt-0.5">0 Piles · 0 Ftgs · 0 Drops</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-xs">
+          ALL
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-teal-200 p-3.5 shadow-2xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-teal-700">Piles (Spun / Square)</p>
+          <p id="kpiPileCount" class="text-xl sm:text-2xl font-bold text-teal-700 mt-0.5">0</p>
+          <p id="kpiPileSub" class="text-[11px] text-slate-500 mt-0.5">Total Length: 0.00 m</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center font-bold text-xs">
+          PILE
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-indigo-200 p-3.5 shadow-2xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-indigo-700">Footings / Pile Caps</p>
+          <p id="kpiFootingCount" class="text-xl sm:text-2xl font-bold text-indigo-700 mt-0.5">0</p>
+          <p id="kpiFootingSub" class="text-[11px] text-slate-500 mt-0.5">Footing Vol: 0.00 m³</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center font-bold text-xs">
+          FTG
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-amber-200 p-3.5 shadow-2xs flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-amber-700">Drop Panels</p>
+          <p id="kpiDropCount" class="text-xl sm:text-2xl font-bold text-amber-700 mt-0.5">0</p>
+          <p id="kpiDropSub" class="text-[11px] text-slate-500 mt-0.5">Drop Vol: 0.00 m³</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-bold text-xs">
+          DROP
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex items-center justify-between col-span-2 md:col-span-1">
+        <div>
+          <p class="text-xs font-medium text-slate-500">Concrete Volume & Elev.</p>
+          <p id="kpiTotalVolume" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0.00 m³</p>
+          <p id="kpiProgressSub" class="text-[11px] text-emerald-600 font-medium mt-0.5">Done: 0% · Z: 0.0 to 0.0 m</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold text-xs">
+          m³
+        </div>
+      </div>
+    </section>
+
+    <!-- Wide Horizontal Landscape 2D Plan/Elevation + 3D Viewport -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+      <!-- 2D Plan & Elevation View -->
+      <div class="xl:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/80">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-sm text-slate-800">2D Plan / Elevation</span>
+            <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
+              <button id="btn2dToolBox" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-600 text-white transition" title="Drag a rectangle to select multiple elements">
+                Box Select
+              </button>
+              <button id="btn2dToolPan" class="px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition" title="Drag to pan 2D view (or hold Shift to Box Select)">
+                Pan View
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <!-- 2D Layer Visibility Toggles -->
+            <div class="flex items-center gap-2 text-xs bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none text-teal-700 font-semibold">
+                <input id="chkShowPiles2d" type="checkbox" checked class="rounded text-teal-600" />
+                Piles
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none text-indigo-700 font-semibold">
+                <input id="chkShowFootings2d" type="checkbox" checked class="rounded text-indigo-600" />
+                Footings
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none text-amber-700 font-semibold">
+                <input id="chkShowDrops2d" type="checkbox" checked class="rounded text-amber-600" />
+                Drop Panels
+              </label>
+            </div>
+
+            <!-- Plan vs Elevation Mode -->
+            <div class="flex items-center gap-1">
+              <button id="btnModePlan" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">
+                Top Plan
+              </button>
+              <button id="btnModeElev" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100">
+                Elevation
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative h-[340px] sm:h-[390px] bg-slate-50 select-none">
+          <canvas id="canvas2d"></canvas>
+          <div class="absolute top-2.5 right-3 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] text-slate-600 shadow-2xs">
+            Drag to Box-Select · Ctrl+Click to toggle · Wheel to Zoom
+          </div>
+          <div class="absolute bottom-2.5 left-3 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] text-slate-600 flex flex-wrap items-center gap-3 shadow-2xs">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-600 inline-block"></span> Spun Pile
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-sky-600 inline-block"></span> Square Pile
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-xs bg-indigo-500/20 border border-indigo-600 inline-block"></span> Footing
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-xs bg-amber-500/25 border border-amber-600 inline-block"></span> Drop Panel
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span> Selected
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D Three.js Viewport -->
+      <div class="xl:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/80">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-sm text-slate-800">3D Interactive Model</span>
+            <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
+              <button id="btn3dToolOrbit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white transition" title="Left-drag to orbit, Right-drag to pan, Shift+Drag for Box Select">
+                Orbit Mode
+              </button>
+              <button id="btn3dToolBox" class="px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition" title="Drag a 2D marquee box over the 3D scene to multi-select elements">
+                Box Select
+              </button>
+            </div>
+          </div>
+
+          <!-- 3D Layer Visibility Toggles -->
+          <div class="flex items-center gap-2 text-xs bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-teal-700 font-semibold">
+              <input id="chkShowPiles3d" type="checkbox" checked class="rounded text-teal-600" />
+              Piles
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-indigo-700 font-semibold">
+              <input id="chkShowFootings3d" type="checkbox" checked class="rounded text-indigo-600" />
+              Footings
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-amber-700 font-semibold">
+              <input id="chkShowDrops3d" type="checkbox" checked class="rounded text-amber-600" />
+              Drop Panels
+            </label>
+          </div>
+        </div>
+
+        <div id="viewport3dContainer" class="relative h-[340px] sm:h-[390px] bg-slate-900 select-none">
+          <canvas id="canvas3d"></canvas>
+          <!-- 2D Marquee Overlay for 3D Box Select -->
+          <div id="marquee3dBox" class="hidden absolute border-2 border-rose-400 bg-rose-500/20 pointer-events-none z-20 rounded-xs"></div>
+          <div id="hud3dOverlay" class="absolute top-2.5 left-3 right-3 bg-slate-900/85 backdrop-blur-xs text-slate-200 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] truncate">
+            Click element to inspect · Switch to "Box Select" (or hold Shift + Drag) to multi-select
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Split: Takeoff Schedule Table + Property & Batch Inspector -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+      <!-- Left: Filterable Takeoff Table -->
+      <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
+        <div class="p-3.5 border-b border-slate-200 flex flex-col gap-2.5 bg-slate-50/60">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="tableCountHeader" class="text-xs font-semibold text-slate-600">
+                Showing 0 of 0 items (Total 0)
+              </span>
+              <span id="selectionCountPill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                0 Selected
+              </span>
+              <button id="btnClearSelection" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">
+                Clear Selection
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+              <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200 font-semibold">
+                Piles: <strong id="badgePileTotal">0</strong>
+              </span>
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
+                Footings: <strong id="badgeFootingTotal">0</strong>
+              </span>
+              <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-semibold">
+                Drop Panels: <strong id="badgeDropTotal">0</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search Tag, Family/Type, IFC Class, Zone, Rig, Date..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-teal-500 bg-white"
+            />
+
+            <select id="categoryFilter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium bg-white text-slate-800 focus:outline-none focus:border-teal-500">
+              <option value="ALL">All Categories (Piles + Footings + Drop Panels)</option>
+              <option value="PILE">Piles Only (Spun / Square)</option>
+              <option value="FOOTING">Footings Only (Pile Caps)</option>
+              <option value="DROPPANEL">Drop Panels Only</option>
+            </select>
+
+            <select id="zoneFilter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium bg-white text-slate-800 focus:outline-none focus:border-teal-500">
+              <option value="ALL">All Zones / Rigs</option>
+            </select>
+
+            <button id="btnExportCsv" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-2xs transition">
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[470px] overflow-y-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-[13px]">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 sticky top-0 z-10">
+              <tr>
+                <th class="py-2.5 px-2.5 w-8 text-center">
+                  <input id="chkSelectAllVisible" type="checkbox" class="rounded text-amber-600" title="Select / Deselect all filtered rows" />
+                </th>
+                <th class="py-2.5 px-2.5">Tag / Mark</th>
+                <th class="py-2.5 px-2.5">Category</th>
+                <th class="py-2.5 px-2.5">Family / Type</th>
+                <th class="py-2.5 px-2.5">Zone / Rig</th>
+                <th class="py-2.5 px-2.5">Date</th>
+                <th class="py-2.5 px-2.5 text-right">Len/Thk (m)</th>
+                <th class="py-2.5 px-2.5 text-right">Vol (m³)</th>
+                <th class="py-2.5 px-2.5 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="elementsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right: Property & Batch Quantity Inspector -->
+      <aside class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Property & Quantity Inspector</h2>
+            <p class="text-[11px] text-slate-500">Single click or Drag-Box multi-select in 2D / 3D</p>
+          </div>
+          <span id="inspCategoryBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            None
+          </span>
+        </div>
+
+        <!-- MULTI-SELECT BATCH EDITOR PANEL (Visible when > 1 items are selected) -->
+        <div id="batchEditPanel" class="hidden bg-rose-50/90 border border-rose-300 rounded-xl p-3.5 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 id="batchTitle" class="text-xs sm:text-sm font-bold text-rose-950">
+                Batch Edit Selected (0 Elements)
+              </h3>
+              <p id="batchBreakdown" class="text-[11px] text-rose-800 mt-0.5">
+                0 Piles · 0 Footings · 0 Drop Panels · Vol: 0.00 m³
+              </p>
+            </div>
+            <button id="btnBatchDeselect" class="px-2 py-1 rounded-lg bg-white border border-rose-300 text-[11px] font-semibold text-rose-900 hover:bg-rose-100">
+              Clear
+            </button>
+          </div>
+
+          <p class="text-[11px] text-rose-900/80">
+            Leave any field blank to keep existing values unchanged for those elements.
+          </p>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="text-[11px] font-semibold text-rose-950 block mb-1">Zone</label>
+              <input id="batchZone" type="text" placeholder="e.g. Zone-A" list="zoneSuggestions" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-300 bg-white text-xs text-slate-800" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-rose-950 block mb-1">Rig ID</label>
+              <input id="batchRig" type="text" placeholder="e.g. RIG-01" list="rigSuggestions" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-300 bg-white text-xs text-slate-800" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-rose-950 block mb-1">Work / Driving Date</label>
+              <input id="batchDate" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-300 bg-white text-xs text-slate-800" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-rose-950 block mb-1">Status</label>
+              <select id="batchStatus" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-300 bg-white text-xs text-slate-800">
+                <option value="">-- Keep Existing --</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Hold">Hold / QC Review</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="text-xs">
+            <label class="text-[11px] font-semibold text-rose-950 block mb-1">Batch Notes / Remarks</label>
+            <input id="batchNotes" type="text" placeholder="Optional remark applied to all selected items..." class="w-full px-2.5 py-1.5 rounded-lg border border-rose-300 bg-white text-xs text-slate-800" />
+          </div>
+
+          <button id="btnApplyBatch" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition">
+            Apply Changes to Selected Elements
+          </button>
+        </div>
+
+        <!-- SINGLE ELEMENT INSPECTOR PANEL -->
+        <div id="singleInspectorPanel" class="flex flex-col gap-3">
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-slate-500">Tag / Mark</span>
+              <span id="inspIfcClass" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                -
+              </span>
+            </div>
+            <p id="inspMark" class="text-base font-bold text-slate-900 mt-0.5">-</p>
+            <p id="inspFamilyType" class="text-xs text-slate-600 mt-1 break-words leading-relaxed">-</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5">
+              <span class="text-[11px] text-slate-500 block">Coordinates (X, Y, Z) m</span>
+              <strong id="inspCoords" class="text-slate-800 font-mono text-[11px] mt-0.5 block">-</strong>
+            </div>
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5">
+              <span class="text-[11px] text-slate-500 block">Section / Footprint</span>
+              <strong id="inspSection" class="text-slate-800 mt-0.5 block">-</strong>
+            </div>
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5">
+              <span class="text-[11px] text-slate-500 block">Length / Thickness</span>
+              <strong id="inspLength" class="text-slate-800 mt-0.5 block">-</strong>
+            </div>
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5">
+              <span class="text-[11px] text-slate-500 block">Concrete Volume</span>
+              <strong id="inspVolume" class="text-teal-700 mt-0.5 block">-</strong>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1">Zone</label>
+              <input id="inspZone" type="text" list="zoneSuggestions" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1">Rig ID</label>
+              <input id="inspRig" type="text" list="rigSuggestions" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1">Work / Driving Date</label>
+              <input id="inspDate" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1">Status</label>
+              <select id="inspStatus" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Hold">Hold / QC Review</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="text-xs">
+            <label class="text-[11px] text-slate-500 block mb-1">Notes / Remarks</label>
+            <input id="inspNotes" type="text" placeholder="Add element notes..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+          </div>
+
+          <button id="btnUpdateElement" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Save Element Changes
+          </button>
+
+          <div>
+            <span class="text-[11px] font-semibold text-slate-500 block mb-1">IFC Property Sets</span>
+            <div id="inspPropsList" class="max-h-[140px] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] space-y-1 text-slate-700">
+              Select an element to inspect IFC parameters
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <datalist id="zoneSuggestions">
+    <option value="Zone-A"></option>
+    <option value="Zone-B"></option>
+    <option value="Zone-C"></option>
+    <option value="Zone-D"></option>
+  </datalist>
+  <datalist id="rigSuggestions">
+    <option value="RIG-01"></option>
+    <option value="RIG-02"></option>
+    <option value="RIG-03"></option>
+    <option value="RIG-04"></option>
+  </datalist>
+
+  <!-- Floating Toast Notification -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-lg border border-slate-700"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. GLOBAL APPLICATION STATE & TOAST HELPER
+    // =========================================================================
+    let allElements = [];
+    let selectedIds = new Set();
+    let alignAngleRad = 0;
+    let view2dMode = 'PLAN'; // 'PLAN' | 'ELEV'
+    let tool2dMode = 'BOX';  // 'BOX' | 'PAN'
+    let tool3dMode = 'ORBIT'; // 'ORBIT' | 'BOX'
+    let pan2dX = 0;
+    let pan2dY = 0;
+    let zoom2d = 1.0;
+    let drag2dState = null;
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 2. 3-CATEGORY CLASSIFICATION: DROPPANEL vs PILE vs FOOTING
+    // =========================================================================
+    function classifyElement(ifcClass, rawText, props = {}) {
+      const propValuesStr = Object.entries(props)
+        .map(([k, v]) => `${k}:${v}`)
+        .join(' ');
+      const fullText = `${rawText} ${propValuesStr}`.toLowerCase();
+
+      // -----------------------------------------------------------------------
+      // CATEGORY 1: DROPPANEL ("Drop Panel") — Evaluated FIRST so DROP SQUARE
+      // or TOC_FDropPanel is NEVER misclassified as a Square Pile or Footing!
+      // -----------------------------------------------------------------------
+      const dropPanelKeywords = [
+        'drop panel',
+        'droppanel',
+        'drop_panel',
+        'drop-panel',
+        'fdrop',
+        'drop square',
+        'แป้นหัวเสา'
+      ];
+      const hasDropPanelKeyword =
+        dropPanelKeywords.some(kw => fullText.includes(kw)) ||
+        /\b(dp[\s\-_]?\d*|drop)\b/i.test(fullText);
+
+      if (hasDropPanelKeyword) {
+        return {
+          category: 'DROPPANEL',
+          categoryLabel: 'Drop Panel',
+          subType: 'Drop Panel'
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // CATEGORY 2: PILE ("Pile") — Strip "pile cap" temporarily so pile caps
+      // fall cleanly into Footing while Revit piles under IfcFooting are kept.
+      // -----------------------------------------------------------------------
+      const textWithoutPileCap = fullText.replace(/pile[\s\-_]*cap/gi, ' ');
+
+      const pileKeywords = [
+        'spun pile',
+        'square pile',
+        'bored pile',
+        'micro pile',
+        'micropile',
+        'i-pile',
+        'driven pile',
+        'pile_spun',
+        'pile_square',
+        'spun',
+        'เสาเข็ม',
+        'สปัน',
+        'เข็มเจาะ',
+        'เข็มตอก',
+        'เข็ม'
+      ];
+
+      const hasExplicitPileKeyword = pileKeywords.some(kw => textWithoutPileCap.includes(kw));
+      const hasWordPile =
+        /\bpile\b/i.test(textWithoutPileCap) ||
+        /_pile_|_pile\b|\bpile_/i.test(textWithoutPileCap);
+      const hasSquarePile =
+        /\bsquare\b/i.test(textWithoutPileCap) &&
+        !/\b(square[\s\-_]*(footing|pad|cap|drop|column))\b/i.test(textWithoutPileCap);
+
+      if (ifcClass === 'IFCPILE' || hasExplicitPileKeyword || hasWordPile || hasSquarePile) {
+        let subType = 'Pile';
+        if (fullText.includes('spun') || fullText.includes('สปัน')) {
+          subType = 'Spun Pile';
+        } else if (fullText.includes('square') || fullText.includes('เหลี่ยม')) {
+          subType = 'Square Pile';
+        } else if (fullText.includes('bored') || fullText.includes('เจาะ')) {
+          subType = 'Bored Pile';
+        } else if (fullText.includes('micro')) {
+          subType = 'Micro Pile';
+        }
+        return {
+          category: 'PILE',
+          categoryLabel: 'Pile',
+          subType
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // CATEGORY 3: FOOTING ("Footing") — Remaining foundations & pile caps
+      // -----------------------------------------------------------------------
+      const footingKeywords = [
+        'footing',
+        'pile cap',
+        'pilecap',
+        'pile_cap',
+        'pad footing',
+        'strip footing',
+        'mat foundation',
+        'raft',
+        'pedestal',
+        'ฐานราก'
+      ];
+      const hasExplicitFootingKeyword = footingKeywords.some(kw => fullText.includes(kw));
+      const hasFootingCode = /(?:^|[:_\s\-])(f\d+[a-z]?)(?:$|[:_\s\-×x])/i.test(fullText);
+
+      if (
+        ifcClass === 'IFCFOOTING' ||
+        ifcClass === 'IFCSLAB' ||
+        hasExplicitFootingKeyword ||
+        hasFootingCode
+      ) {
+        return {
+          category: 'FOOTING',
+          categoryLabel: 'Footing',
+          subType: 'Footing / Pile Cap'
+        };
+      }
+
+      return null;
+    }
+
+    // =========================================================================
+    // 3. IFC STEP PARSER (UTF-16BE DECODING + FULL 4x4 MATRIX CHAIN)
+    // =========================================================================
+    function decodeIfcString(str) {
+      if (!str) return '';
+      let out = str.replace(/\\X2\\([0-9A-Fa-f]+)\\X0\\/g, (_, hex) => {
+        let decoded = '';
+        for (let i = 0; i < hex.length; i += 4) {
+          const code = parseInt(hex.slice(i, i + 4), 16);
+          if (!Number.isNaN(code)) decoded += String.fromCharCode(code);
+        }
+        return decoded;
+      });
+      out = out.replace(/\\X\\([0-9A-Fa-f]{2})/g, (_, hex) => {
+        const code = parseInt(hex, 16);
+        return Number.isNaN(code) ? '' : String.fromCharCode(code);
+      });
+      return out.replace(/''/g, "'").trim();
+    }
+
+    function splitStepArgs(rawArgs) {
+      const args = [];
+      let cur = '';
+      let depth = 0;
+      let inStr = false;
+      for (let i = 0; i < rawArgs.length; i++) {
+        const ch = rawArgs[i];
+        if (ch === "'" && rawArgs[i + 1] === "'") {
+          cur += "''";
+          i++;
+          continue;
+        }
+        if (ch === "'") {
+          inStr = !inStr;
+          cur += ch;
+          continue;
+        }
+        if (!inStr) {
+          if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          else if (ch === ',' && depth === 0) {
+            args.push(cur.trim());
+            cur = '';
+            continue;
+          }
+        }
+        cur += ch;
+      }
+      if (cur.trim().length > 0) args.push(cur.trim());
+      return args;
+    }
+
+    function parseRef(token) {
+      if (!token) return null;
+      const m = token.trim().match(/^#(\d+)$/);
+      return m ? Number(m[1]) : null;
+    }
+
+    function parseRefList(token) {
+      if (!token) return [];
+      return [...token.matchAll(/#(\d+)/g)].map(m => Number(m[1]));
+    }
+
+    function unquote(token) {
+      if (!token || token === '$') return '';
+      const m = token.trim().match(/^'(.*)'$/s);
+      return m ? decodeIfcString(m[1]) : decodeIfcString(token);
+    }
+
+    function mat4Identity() {
+      return [
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+      ];
+    }
+
+    function mat4Multiply(a, b) {
+      const out = new Array(16).fill(0);
+      for (let col = 0; col < 4; col++) {
+        for (let row = 0; row < 4; row++) {
+          let sum = 0;
+          for (let k = 0; k < 4; k++) {
+            sum += a[k * 4 + row] * b[col * 4 + k];
+          }
+          out[col * 4 + row] = sum;
+        }
+      }
+      return out;
+    }
+
+    function vec3Normalize(v) {
+      const len = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / len, v[1] / len, v[2] / len];
+    }
+
+    function vec3Cross(a, b) {
+      return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+      ];
+    }
+
+    function vec3Dot(a, b) {
+      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
+
+    function parseIfcFile(ifcText) {
+      const entities = new Map();
+      const stmtRegex = /#(\d+)\s*=\s*([A-Z0-9_]+)\s*\(([\s\S]*?)\)\s*;/g;
+      let m;
+      while ((m = stmtRegex.exec(ifcText)) !== null) {
+        entities.set(Number(m[1]), {
+          id: Number(m[1]),
+          type: m[2].toUpperCase(),
+          raw: m[3]
+        });
+      }
+
+      let unitScale = 1.0;
+      for (const [, ent] of entities) {
+        if (ent.type === 'IFCSIUNIT' && ent.raw.includes('.LENGTHUNIT.')) {
+          if (ent.raw.includes('.MILLI.')) unitScale = 0.001;
+          else if (ent.raw.includes('.CENTI.')) unitScale = 0.01;
+          else unitScale = 1.0;
+        }
+      }
+
+      function getPoint(ptId) {
+        const ent = entities.get(ptId);
+        if (!ent || ent.type !== 'IFCCARTESIANPOINT') return [0, 0, 0];
+        const nums = [...ent.raw.matchAll(/[+-]?\d*\.?\d+(?:[eE][+-]?\d+)?/g)].map(x => parseFloat(x[0]) || 0);
+        return [nums[0] || 0, nums[1] || 0, nums[2] || 0];
+      }
+
+      function getDirection(dirId, fallback) {
+        const ent = entities.get(dirId);
+        if (!ent || ent.type !== 'IFCDIRECTION') return fallback;
+        const nums = [...ent.raw.matchAll(/[+-]?\d*\.?\d+(?:[eE][+-]?\d+)?/g)].map(x => parseFloat(x[0]) || 0);
+        return vec3Normalize([nums[0] ?? fallback[0], nums[1] ?? fallback[1], nums[2] ?? fallback[2]]);
+      }
+
+      function getAxis2Placement3DMatrix(axId) {
+        const ent = entities.get(axId);
+        if (!ent || ent.type !== 'IFCAXIS2PLACEMENT3D') return mat4Identity();
+        const args = splitStepArgs(ent.raw);
+        const loc = getPoint(parseRef(args[0]));
+        const zAxis = args[1] && args[1] !== '$' ? getDirection(parseRef(args[1]), [0, 0, 1]) : [0, 0, 1];
+        let xRef = args[2] && args[2] !== '$' ? getDirection(parseRef(args[2]), [1, 0, 0]) : [1, 0, 0];
+        const dot = vec3Dot(xRef, zAxis);
+        let xAxis = [xRef[0] - dot * zAxis[0], xRef[1] - dot * zAxis[1], xRef[2] - dot * zAxis[2]];
+        if (Math.hypot(...xAxis) < 1e-6) {
+          xAxis = Math.abs(zAxis[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+        }
+        xAxis = vec3Normalize(xAxis);
+        const yAxis = vec3Normalize(vec3Cross(zAxis, xAxis));
+
+        return [
+          xAxis[0], xAxis[1], xAxis[2], 0,
+          yAxis[0], yAxis[1], yAxis[2], 0,
+          zAxis[0], zAxis[1], zAxis[2], 0,
+          loc[0],   loc[1],   loc[2],   1
+        ];
+      }
+
+      function getCartesianTransformOperator3DMatrix(opId) {
+        const ent = entities.get(opId);
+        if (!ent || !ent.type.startsWith('IFCCARTESIANTRANSFORMATIONOPERATOR')) return mat4Identity();
+        const args = splitStepArgs(ent.raw);
+        const xRef = args[0] && args[0] !== '$' ? getDirection(parseRef(args[0]), [1, 0, 0]) : [1, 0, 0];
+        const yRef = args[1] && args[1] !== '$' ? getDirection(parseRef(args[1]), [0, 1, 0]) : [0, 1, 0];
+        const loc = args[2] && args[2] !== '$' ? getPoint(parseRef(args[2])) : [0, 0, 0];
+        const scale = args[3] && args[3] !== '$' ? (parseFloat(args[3]) || 1) : 1;
+        const zRef = args[4] && args[4] !== '$' ? getDirection(parseRef(args[4]), vec3Cross(xRef, yRef)) : vec3Normalize(vec3Cross(xRef, yRef));
+        const xAxis = vec3Normalize(xRef);
+        const yAxis = vec3Normalize(vec3Cross(zRef, xAxis));
+        const zAxis = vec3Normalize(zRef);
+        return [
+          xAxis[0] * scale, xAxis[1] * scale, xAxis[2] * scale, 0,
+          yAxis[0] * scale, yAxis[1] * scale, yAxis[2] * scale, 0,
+          zAxis[0] * scale, zAxis[1] * scale, zAxis[2] * scale, 0,
+          loc[0],           loc[1],           loc[2],           1
+        ];
+      }
+
+      const localPlacementCache = new Map();
+      function resolvePlacementMatrix(plcId, visited = new Set()) {
+        if (!plcId || visited.has(plcId)) return mat4Identity();
+        if (localPlacementCache.has(plcId)) return localPlacementCache.get(plcId);
+        visited.add(plcId);
+        const ent = entities.get(plcId);
+        if (!ent || ent.type !== 'IFCLOCALPLACEMENT') return mat4Identity();
+        const args = splitStepArgs(ent.raw);
+        const parentMat = resolvePlacementMatrix(parseRef(args[0]), visited);
+        const relMat = getAxis2Placement3DMatrix(parseRef(args[1]));
+        const combined = mat4Multiply(parentMat, relMat);
+        localPlacementCache.set(plcId, combined);
+        return combined;
+      }
+
+      const propsByElement = new Map();
+      const typeByElement = new Map();
+
+      for (const [, ent] of entities) {
+        if (ent.type === 'IFCRELDEFINESBYPROPERTIES') {
+          const args = splitStepArgs(ent.raw);
+          const relatedIds = parseRefList(args[4]);
+          const psetId = parseRef(args[5]);
+          const psetEnt = entities.get(psetId);
+          if (!psetEnt) continue;
+
+          const extractedProps = {};
+          if (psetEnt.type === 'IFCPROPERTYSET') {
+            const pArgs = splitStepArgs(psetEnt.raw);
+            const psetName = unquote(pArgs[2]) || 'Pset';
+            const propIds = parseRefList(pArgs[4]);
+            for (const pid of propIds) {
+              const pEnt = entities.get(pid);
+              if (!pEnt) continue;
+              const spArgs = splitStepArgs(pEnt.raw);
+              const pName = unquote(spArgs[0]);
+              const valRaw = spArgs[2] || '';
+              const valMatch = valRaw.match(/\((.*)\)/);
+              const pVal = valMatch ? unquote(valMatch[1]) : unquote(valRaw);
+              if (pName) extractedProps[`${psetName}.${pName}`] = pVal;
+            }
+          } else if (psetEnt.type === 'IFCELEMENTQUANTITY') {
+            const qArgs = splitStepArgs(psetEnt.raw);
+            const qName = unquote(qArgs[2]) || 'Qty';
+            const qtyIds = parseRefList(qArgs[5]);
+            for (const qid of qtyIds) {
+              const qEnt = entities.get(qid);
+              if (!qEnt) continue;
+              const sqArgs = splitStepArgs(qEnt.raw);
+              const itemName = unquote(sqArgs[0]);
+              const itemVal = parseFloat(sqArgs[3]);
+              if (itemName && !Number.isNaN(itemVal)) {
+                extractedProps[`${qName}.${itemName}`] = itemVal;
+              }
+            }
+          }
+
+          for (const eid of relatedIds) {
+            const existing = propsByElement.get(eid) || {};
+            propsByElement.set(eid, { ...existing, ...extractedProps });
+          }
+        } else if (ent.type === 'IFCRELDEFINESBYTYPE') {
+          const args = splitStepArgs(ent.raw);
+          const relatedIds = parseRefList(args[4]);
+          const typeId = parseRef(args[5]);
+          const typeEnt = entities.get(typeId);
+          if (typeEnt) {
+            const tArgs = splitStepArgs(typeEnt.raw);
+            const typeName = unquote(tArgs[2]);
+            for (const eid of relatedIds) {
+              typeByElement.set(eid, typeName);
+            }
+          }
+        }
+      }
+
+      function extractGeometryInfo(repId, worldMat) {
+        let width = 0;
+        let depth = 0;
+        let height = 0;
+        let isCircular = false;
+        let solidCenter = [worldMat[12], worldMat[13], worldMat[14]];
+
+        function walkRep(id, currentMat, visited = new Set()) {
+          if (!id || visited.has(id)) return;
+          visited.add(id);
+          const ent = entities.get(id);
+          if (!ent) return;
+
+          if (ent.type === 'IFCPRODUCTDEFINITIONSHAPE') {
+            const args = splitStepArgs(ent.raw);
+            for (const rId of parseRefList(args[2])) walkRep(rId, currentMat, visited);
+          } else if (ent.type === 'IFCSHAPEREPRESENTATION') {
+            const args = splitStepArgs(ent.raw);
+            for (const itemId of parseRefList(args[3])) walkRep(itemId, currentMat, visited);
+          } else if (ent.type === 'IFCMAPPEDITEM') {
+            const args = splitStepArgs(ent.raw);
+            const srcId = parseRef(args[0]);
+            const targetOpId = parseRef(args[1]);
+            const targetMat = getCartesianTransformOperator3DMatrix(targetOpId);
+            const srcEnt = entities.get(srcId);
+            if (srcEnt && srcEnt.type === 'IFCREPRESENTATIONMAP') {
+              const sArgs = splitStepArgs(srcEnt.raw);
+              const originMat = getAxis2Placement3DMatrix(parseRef(sArgs[0]));
+              const nextMat = mat4Multiply(mat4Multiply(currentMat, targetMat), originMat);
+              walkRep(parseRef(sArgs[1]), nextMat, visited);
+            }
+          } else if (ent.type === 'IFCEXTRUDEDAREASOLID') {
+            const args = splitStepArgs(ent.raw);
+            const profId = parseRef(args[0]);
+            const posMat = getAxis2Placement3DMatrix(parseRef(args[1]));
+            const extDir = getDirection(parseRef(args[2]), [0, 0, 1]);
+            const extDepth = parseFloat(args[3]) || 0;
+
+            const solidMat = mat4Multiply(currentMat, posMat);
+            const halfD = extDepth * 0.5;
+            const lx = extDir[0] * halfD;
+            const ly = extDir[1] * halfD;
+            const lz = extDir[2] * halfD;
+
+            solidCenter = [
+              solidMat[0] * lx + solidMat[4] * ly + solidMat[8] * lz + solidMat[12],
+              solidMat[1] * lx + solidMat[5] * ly + solidMat[9] * lz + solidMat[13],
+              solidMat[2] * lx + solidMat[6] * ly + solidMat[10] * lz + solidMat[14]
+            ];
+
+            height = Math.max(height, extDepth * unitScale);
+
+            const profEnt = entities.get(profId);
+            if (profEnt) {
+              const pArgs = splitStepArgs(profEnt.raw);
+              if (profEnt.type === 'IFCCIRCLEPROFILEDEF' || profEnt.type === 'IFCCIRCLEHOLLOWPROFILEDEF') {
+                const rad = parseFloat(pArgs[3]) || 0;
+                isCircular = true;
+                width = Math.max(width, rad * 2 * unitScale);
+                depth = width;
+              } else if (profEnt.type === 'IFCRECTANGLEPROFILEDEF' || profEnt.type === 'IFCRECTANGLEHOLLOWPROFILEDEF') {
+                const xDim = parseFloat(pArgs[3]) || 0;
+                const yDim = parseFloat(pArgs[4]) || 0;
+                width = Math.max(width, xDim * unitScale);
+                depth = Math.max(depth, yDim * unitScale);
+              }
+            }
+          }
+        }
+
+        walkRep(repId, worldMat);
+        return { width, depth, height, isCircular, solidCenter };
+      }
+
+      const candidateClasses = new Set([
+        'IFCPILE',
+        'IFCFOOTING',
+        'IFCBUILDINGELEMENTPROXY',
+        'IFCCOLUMN',
+        'IFCMEMBER',
+        'IFCSLAB'
+      ]);
+
+      const parsedItems = [];
+
+      for (const [eid, ent] of entities) {
+        if (!candidateClasses.has(ent.type)) continue;
+
+        const args = splitStepArgs(ent.raw);
+        const globalId = unquote(args[0]) || `IFC-${eid}`;
+        const name = unquote(args[2]);
+        const desc = unquote(args[3]);
+        const objectType = unquote(args[4]);
+        const plcId = parseRef(args[5]);
+        const repId = parseRef(args[6]);
+        const tag = unquote(args[7]);
+        const relTypeName = typeByElement.get(eid) || '';
+        const props = propsByElement.get(eid) || {};
+
+        const combinedLabel = [name, objectType, relTypeName, desc]
+          .filter(Boolean)
+          .join(' : ');
+
+        const classification = classifyElement(ent.type, `${combinedLabel} ${tag}`, props);
+        if (!classification) continue;
+
+        const worldMat = resolvePlacementMatrix(plcId);
+        const geom = extractGeometryInfo(repId, worldMat);
+
+        let w = geom.width;
+        let d = geom.depth;
+        let h = geom.height;
+        let isCircular = geom.isCircular || classification.subType === 'Spun Pile';
+
+        const dim3Match = combinedLabel.match(/(\d{3,4})\s*[x×*]\s*(\d{3,4})\s*[x×*]\s*(\d{3,4})/i);
+        const diaMatch = combinedLabel.match(/(?:dia|ø|d)\s*(\d{3,4})/i);
+        const sqMatch = combinedLabel.match(/(\d{3,4})\s*[x×*]\s*(\d{3,4})/i);
+
+        if (classification.category === 'PILE') {
+          if (diaMatch && w <= 0) {
+            w = parseFloat(diaMatch[1]) / 1000;
+            d = w;
+            isCircular = true;
+          } else if (sqMatch && w <= 0) {
+            w = parseFloat(sqMatch[1]) / 1000;
+            d = parseFloat(sqMatch[2]) / 1000;
+          }
+          if (w <= 0) { w = 0.6; d = 0.6; }
+          if (h <= 0) {
+            const propLen = parseFloat(props['Dimensions.Length'] || props['BaseQuantities.Length'] || 0);
+            h = propLen > 0 ? (propLen > 100 ? propLen / 1000 : propLen) : 19.92;
+          }
+        } else {
+          // Footing or Drop Panel
+          if (dim3Match) {
+            if (w <= 0) w = parseFloat(dim3Match[1]) / 1000;
+            if (d <= 0) d = parseFloat(dim3Match[2]) / 1000;
+            if (h <= 0) h = parseFloat(dim3Match[3]) / 1000;
+          } else if (sqMatch) {
+            if (w <= 0) w = parseFloat(sqMatch[1]) / 1000;
+            if (d <= 0) d = parseFloat(sqMatch[2]) / 1000;
+          }
+          const isDrop = classification.category === 'DROPPANEL';
+          if (w <= 0) w = isDrop ? 3.2 : 2.4;
+          if (d <= 0) d = isDrop ? 3.2 : 2.4;
+          if (h <= 0) h = isDrop ? 0.55 : 1.0;
+        }
+
+        let volume = parseFloat(props['BaseQuantities.NetVolume'] || props['BaseQuantities.GrossVolume'] || props['Dimensions.Volume'] || 0);
+        if (!volume || Number.isNaN(volume)) {
+          if (classification.category === 'PILE' && isCircular) {
+            const outerR = w / 2;
+            const innerR = Math.max(0, outerR - 0.1);
+            volume = Math.PI * (outerR * outerR - innerR * innerR) * h;
+          } else {
+            volume = w * d * h;
+          }
+        }
+
+        const cx = geom.solidCenter[0] * unitScale;
+        const cy = geom.solidCenter[1] * unitScale;
+        const cz = geom.solidCenter[2] * unitScale;
+
+        const zone = props['Identity Data.Zone'] || props['Data.Pile_Zone'] || props['Identity Data.Pile_Zone'] || 'Zone-A';
+        const rig = props['Identity Data.Rig_ID'] || props['Data.Pile_Rig_ID'] || props['Identity Data.Pile_Rig_ID'] || 'RIG-01';
+        const workDate = props['Data.Pile_Driving_Date'] || props['Identity Data.Date'] || '2026-12-01';
+
+        const sectionText = isCircular
+          ? `Ø${Math.round(w * 1000)} mm`
+          : `${Math.round(w * 1000)} × ${Math.round(d * 1000)} mm`;
+
+        parsedItems.push({
+          id: globalId,
+          mark: tag || name.split(':').pop()?.trim() || `${eid}`,
+          category: classification.category,
+          categoryLabel: classification.categoryLabel,
+          subType: classification.subType,
+          ifcClass: ent.type,
+          familyType: combinedLabel || `${ent.type}_${eid}`,
+          zone,
+          rig,
+          workDate,
+          notes: '',
+          x: cx,
+          y: cy,
+          z: cz,
+          width: w,
+          depth: d,
+          lengthOrThick: h,
+          volume: Number(volume.toFixed(3)),
+          isCircular,
+          sectionText,
+          status: classification.category === 'FOOTING' ? 'Completed' : 'Pending',
+          props
+        });
+      }
+
+      return parsedItems;
+    }
+
+    // =========================================================================
+    // 4. BUILT-IN REALISTIC SAMPLE DATASET
+    // =========================================================================
+    function createRealisticSampleModel() {
+      const items = [];
+      let tagCounter = 818520;
+
+      // Rotated building grid (18.5 degrees) to verify orthogonal auto-straightening
+      const angle = 18.5 * (Math.PI / 180);
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+
+      const cols = 12;
+      const rows = 5;
+      const spacingX = 8.0;
+      const spacingY = 7.2;
+
+      for (let gx = 0; gx < cols; gx++) {
+        for (let gy = 0; gy < rows; gy++) {
+          const lx = (gx - (cols - 1) / 2) * spacingX;
+          const ly = (gy - (rows - 1) / 2) * spacingY;
+          const wx = lx * cosA - ly * sinA;
+          const wy = lx * sinA + ly * cosA;
+
+          const zone = gx < 4 ? 'Zone-A' : (gx < 8 ? 'Zone-B' : 'Zone-C');
+          const rig = gx < 6 ? 'RIG-01' : 'RIG-02';
+          const workDate = gx < 4 ? '2026-11-18' : (gx < 8 ? '2026-11-26' : '2026-12-02');
+
+          tagCounter++;
+          const isDrop = (gx + gy) % 4 === 2;
+          const ftgThick = isDrop ? 0.65 : 1.35;
+          const ftgSize = isDrop ? 3.2 : 3.8;
+          const ftgCenterZ = -ftgThick / 2;
+          const ftgVol = Number((ftgSize * ftgSize * ftgThick).toFixed(3));
+
+          items.push({
+            id: `${isDrop ? 'DROP' : 'FTG'}-${tagCounter}`,
+            mark: `${tagCounter}`,
+            category: isDrop ? 'DROPPANEL' : 'FOOTING',
+            categoryLabel: isDrop ? 'Drop Panel' : 'Footing',
+            subType: isDrop ? 'Drop Panel' : 'Footing / Pile Cap',
+            ifcClass: 'IFCFOOTING',
+            familyType: isDrop
+              ? 'TOC_FDropPanel_R0:DROP SQUARE_3200 × 3200 × 650mm'
+              : 'TOC_F5_Rc_R0:F5B_3800 × 3800 × 1350mm',
+            zone,
+            rig,
+            workDate,
+            notes: '',
+            x: wx,
+            y: wy,
+            z: ftgCenterZ,
+            width: ftgSize,
+            depth: ftgSize,
+            lengthOrThick: ftgThick,
+            volume: ftgVol,
+            isCircular: false,
+            sectionText: `${ftgSize * 1000} × ${ftgSize * 1000} mm`,
+            status: gx < 7 ? 'Completed' : 'Pending',
+            props: {
+              'Identity Data.Family': isDrop ? 'TOC_FDropPanel_R0' : 'TOC_F5_Rc_R0',
+              'Identity Data.Type': isDrop ? 'DROP SQUARE_3200 × 3200 × 650mm' : 'F5B_3800 × 3800 × 1350mm',
+              'Identity Data.Zone': zone,
+              'Identity Data.Rig_ID': rig,
+              'BaseQuantities.NetVolume': ftgVol
+            }
+          });
+
+          const pileLen = 19.92;
+          const pileCenterZ = -ftgThick - pileLen / 2;
+          const isSquareGroup = (gx % 3 === 2);
+          const offsets = [
+            [-1.05, -1.05],
+            [1.05, -1.05],
+            [-1.05, 1.05],
+            [1.05, 1.05]
+          ];
+
+          offsets.forEach(([ox, oy]) => {
+            tagCounter++;
+            const plx = lx + ox;
+            const ply = ly + oy;
+            const pwx = plx * cosA - ply * sinA;
+            const pwy = plx * sinA + ply * cosA;
+            const isDriven = gx < 5 || (gx === 5 && gy < 3);
+
+            items.push({
+              id: `PILE-${tagCounter}`,
+              mark: `${tagCounter}`,
+              category: 'PILE',
+              categoryLabel: 'Pile',
+              subType: isSquareGroup ? 'Square Pile' : 'Spun Pile',
+              ifcClass: 'IFCFOOTING',
+              familyType: isSquareGroup
+                ? 'TOC_Pile_Square_R1:Square Pile_400×400_L20m'
+                : 'TOC_Pile_Spun_R1:Spun Pile_Dia600×100_L20m',
+              zone,
+              rig,
+              workDate,
+              notes: '',
+              x: pwx,
+              y: pwy,
+              z: pileCenterZ,
+              width: isSquareGroup ? 0.4 : 0.6,
+              depth: isSquareGroup ? 0.4 : 0.6,
+              lengthOrThick: pileLen,
+              volume: isSquareGroup ? 3.187 : 4.996,
+              isCircular: !isSquareGroup,
+              sectionText: isSquareGroup ? '400 × 400 mm' : 'Ø600 × 100 mm',
+              status: isDriven ? 'Completed' : 'Pending',
+              props: {
+                'Identity Data.Family': isSquareGroup ? 'TOC_Pile_Square_R1' : 'TOC_Pile_Spun_R1',
+                'Identity Data.Type': isSquareGroup ? 'Square Pile_400×400_L20m' : 'Spun Pile_Dia600×100_L20m',
+                'Identity Data.Zone': zone,
+                'Identity Data.Rig_ID': rig,
+                'Dimensions.Length': pileLen
+              }
+            });
+          });
+        }
+      }
+
+      return items;
+    }
+
+    // =========================================================================
+    // 5. ORTHOGONAL GRID DETECTION & STRAIGHTENING (0° / 90° STRICT ALIGNMENT)
+    // =========================================================================
+    /**
+     * Detects the exact dominant grid orientation of a rectangular building layout
+     * using nearest-neighbor / pairwise vector angle histogram mod 90° + PCA axis check,
+     * ensuring the long axis lies strictly horizontal (0°) and grid lines are 90° vertical.
+     */
+    function computeOrthogonalGridAngle(items) {
+      if (items.length < 2) return 0;
+
+      // Step 1: Build a high-resolution orientation histogram (0.1 degree bins mod 90°)
+      // from nearest-neighbor vectors (which follow exact column/pile grid lines)
+      const bins = new Float64Array(900); // 0.0 to 89.9 degrees
+      const sampleCount = Math.min(items.length, 600);
+      const stride = Math.max(1, Math.floor(items.length / sampleCount));
+
+      for (let i = 0; i < items.length; i += stride) {
+        const a = items[i];
+        // Find up to 4 nearest neighbors within reasonable grid spacing
+        const neighbors = [];
+        for (let j = 0; j < items.length; j++) {
+          if (i === j) continue;
+          const dx = items[j].x - a.x;
+          const dy = items[j].y - a.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq > 0.25 && distSq < 400) {
+            neighbors.push({ dx, dy, distSq });
+          }
+        }
+        neighbors.sort((u, v) => u.distSq - v.distSq);
+        const topK = neighbors.slice(0, 4);
+        for (const nb of topK) {
+          let deg = (Math.atan2(nb.dy, nb.dx) * 180) / Math.PI;
+          deg = ((deg % 90) + 90) % 90;
+          const binIdx = Math.floor(deg * 10) % 900;
+          // Gaussian kernel vote around binIdx
+          for (let offset = -4; offset <= 4; offset++) {
+            const idx = (binIdx + offset + 900) % 900;
+            bins[idx] += Math.exp(-(offset * offset) / 3.0);
+          }
+        }
+      }
+
+      let bestBin = 0;
+      let bestWeight = -1;
+      for (let b = 0; b < 900; b++) {
+        if (bins[b] > bestWeight) {
+          bestWeight = bins[b];
+          bestBin = b;
+        }
+      }
+
+      let gridAngleDeg = bestBin / 10.0;
+      let rotRad = -(gridAngleDeg * Math.PI) / 180;
+
+      // Step 2: Check bounding box aspect ratio after rotation; if taller than wide, rotate +90°
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const it of items) {
+        const r = rotate2D(it.x, it.y, rotRad);
+        if (r.x < minX) minX = r.x;
+        if (r.x > maxX) maxX = r.x;
+        if (r.y < minY) minY = r.y;
+        if (r.y > maxY) maxY = r.y;
+      }
+      if ((maxY - minY) > (maxX - minX)) {
+        rotRad += Math.PI / 2;
+      }
+
+      // Normalize angle into [-90, 90] degrees
+      let finalDeg = (rotRad * 180) / Math.PI;
+      while (finalDeg > 90) finalDeg -= 180;
+      while (finalDeg < -90) finalDeg += 180;
+      return (finalDeg * Math.PI) / 180;
+    }
+
+    function rotate2D(x, y, angle) {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      return {
+        x: x * c - y * s,
+        y: x * s + y * c
+      };
+    }
+
+    function getVisibleElements2D() {
+      const showPiles = document.getElementById('chkShowPiles2d').checked;
+      const showFootings = document.getElementById('chkShowFootings2d').checked;
+      const showDrops = document.getElementById('chkShowDrops2d').checked;
+      return allElements.filter(el =>
+        (el.category === 'PILE' && showPiles) ||
+        (el.category === 'FOOTING' && showFootings) ||
+        (el.category === 'DROPPANEL' && showDrops)
+      );
+    }
+
+    function getVisibleElements3D() {
+      const showPiles = document.getElementById('chkShowPiles3d').checked;
+      const showFootings = document.getElementById('chkShowFootings3d').checked;
+      const showDrops = document.getElementById('chkShowDrops3d').checked;
+      return allElements.filter(el =>
+        (el.category === 'PILE' && showPiles) ||
+        (el.category === 'FOOTING' && showFootings) ||
+        (el.category === 'DROPPANEL' && showDrops)
+      );
+    }
+
+    // =========================================================================
+    // 6. 2D CANVAS PLAN & ELEVATION RENDERER + MARQUEE BOX MULTI-SELECT
+    // =========================================================================
+    const canvas2d = document.getElementById('canvas2d');
+    const ctx2d = canvas2d.getContext('2d');
+    let hitBoxes2d = [];
+    let current2dTransform = null;
+
+    function compute2DViewportTransform(W, H) {
+      if (allElements.length === 0) return null;
+      const projected = allElements.map(el => {
+        const r = rotate2D(el.x, el.y, alignAngleRad);
+        return {
+          el,
+          px: r.x,
+          py: view2dMode === 'PLAN' ? r.y : el.z
+        };
+      });
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of projected) {
+        const padX = (p.el.width || 1) * 0.6;
+        const padY = view2dMode === 'PLAN' ? (p.el.depth || 1) * 0.6 : (p.el.lengthOrThick || 1) * 0.6;
+        minX = Math.min(minX, p.px - padX);
+        maxX = Math.max(maxX, p.px + padX);
+        minY = Math.min(minY, p.py - padY);
+        maxY = Math.max(maxY, p.py + padY);
+      }
+
+      const spanX = Math.max(1, maxX - minX);
+      const spanY = Math.max(1, maxY - minY);
+      const margin = 36;
+      const baseScale = Math.min((W - margin * 2) / spanX, (H - margin * 2) / spanY);
+      const scale = baseScale * zoom2d;
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+
+      return {
+        scale,
+        centerX,
+        centerY,
+        toScreenX: (wx) => W / 2 + pan2dX + (wx - centerX) * scale,
+        toScreenY: (wy) => H / 2 + pan2dY - (wy - centerY) * scale
+      };
+    }
+
+    function render2DCanvas() {
+      const rect = canvas2d.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas2d.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas2d.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx2d.clearRect(0, 0, W, H);
+      hitBoxes2d = [];
+
+      // Orthogonal background reference grid
+      ctx2d.strokeStyle = '#e2e8f0';
+      ctx2d.lineWidth = 1;
+      const gridStep = 32;
+      for (let gx = 0; gx < W; gx += gridStep) {
+        ctx2d.beginPath();
+        ctx2d.moveTo(gx, 0);
+        ctx2d.lineTo(gx, H);
+        ctx2d.stroke();
+      }
+      for (let gy = 0; gy < H; gy += gridStep) {
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, gy);
+        ctx2d.lineTo(W, gy);
+        ctx2d.stroke();
+      }
+
+      const tf = compute2DViewportTransform(W, H);
+      current2dTransform = tf;
+      if (!tf) return;
+
+      const visible = getVisibleElements2D();
+      const footings = visible.filter(el => el.category === 'FOOTING');
+      const dropPanels = visible.filter(el => el.category === 'DROPPANEL');
+      const piles = visible.filter(el => el.category === 'PILE');
+
+      // Draw Footings first (Indigo)
+      for (const el of footings) {
+        const r = rotate2D(el.x, el.y, alignAngleRad);
+        const px = r.x;
+        const py = view2dMode === 'PLAN' ? r.y : el.z;
+        const sx = tf.toScreenX(px);
+        const sy = tf.toScreenY(py);
+        const sw = Math.max(9, el.width * tf.scale);
+        const sh = view2dMode === 'PLAN'
+          ? Math.max(9, el.depth * tf.scale)
+          : Math.max(6, el.lengthOrThick * tf.scale);
+
+        const isSelected = selectedIds.has(el.id);
+        ctx2d.fillStyle = isSelected ? 'rgba(244, 63, 94, 0.35)' : 'rgba(99, 102, 241, 0.16)';
+        ctx2d.strokeStyle = isSelected ? '#e11d48' : '#4f46e5';
+        ctx2d.lineWidth = isSelected ? 2.2 : 1.25;
+
+        ctx2d.beginPath();
+        ctx2d.roundRect(sx - sw / 2, sy - sh / 2, sw, sh, 2.5);
+        ctx2d.fill();
+        ctx2d.stroke();
+
+        hitBoxes2d.push({
+          id: el.id,
+          cx: sx,
+          cy: sy,
+          x1: sx - sw / 2,
+          y1: sy - sh / 2,
+          x2: sx + sw / 2,
+          y2: sy + sh / 2,
+          priority: 1
+        });
+      }
+
+      // Draw Drop Panels second (Amber / Gold)
+      for (const el of dropPanels) {
+        const r = rotate2D(el.x, el.y, alignAngleRad);
+        const px = r.x;
+        const py = view2dMode === 'PLAN' ? r.y : el.z;
+        const sx = tf.toScreenX(px);
+        const sy = tf.toScreenY(py);
+        const sw = Math.max(9, el.width * tf.scale);
+        const sh = view2dMode === 'PLAN'
+          ? Math.max(9, el.depth * tf.scale)
+          : Math.max(6, el.lengthOrThick * tf.scale);
+
+        const isSelected = selectedIds.has(el.id);
+        ctx2d.fillStyle = isSelected ? 'rgba(244, 63, 94, 0.35)' : 'rgba(245, 158, 11, 0.22)';
+        ctx2d.strokeStyle = isSelected ? '#e11d48' : '#d97706';
+        ctx2d.lineWidth = isSelected ? 2.2 : 1.35;
+
+        ctx2d.beginPath();
+        ctx2d.roundRect(sx - sw / 2, sy - sh / 2, sw, sh, 2.5);
+        ctx2d.fill();
+        ctx2d.stroke();
+
+        hitBoxes2d.push({
+          id: el.id,
+          cx: sx,
+          cy: sy,
+          x1: sx - sw / 2,
+          y1: sy - sh / 2,
+          x2: sx + sw / 2,
+          y2: sy + sh / 2,
+          priority: 1.5
+        });
+      }
+
+      // Draw Piles on top (Teal / Sky Blue; Rose when selected)
+      for (const el of piles) {
+        const r = rotate2D(el.x, el.y, alignAngleRad);
+        const px = r.x;
+        const py = view2dMode === 'PLAN' ? r.y : el.z;
+        const sx = tf.toScreenX(px);
+        const sy = tf.toScreenY(py);
+        const isSelected = selectedIds.has(el.id);
+
+        if (view2dMode === 'PLAN') {
+          const rPx = Math.max(3, (el.width * tf.scale) / 2);
+          ctx2d.fillStyle = isSelected
+            ? '#f43f5e'
+            : (el.subType === 'Square Pile' ? '#0284c7' : '#0d9488');
+          ctx2d.strokeStyle = isSelected ? '#881337' : '#ffffff';
+          ctx2d.lineWidth = isSelected ? 1.8 : 0.9;
+
+          ctx2d.beginPath();
+          if (el.isCircular) {
+            ctx2d.arc(sx, sy, rPx, 0, Math.PI * 2);
+          } else {
+            ctx2d.rect(sx - rPx, sy - rPx, rPx * 2, rPx * 2);
+          }
+          ctx2d.fill();
+          ctx2d.stroke();
+
+          hitBoxes2d.push({
+            id: el.id,
+            cx: sx,
+            cy: sy,
+            x1: sx - Math.max(5, rPx),
+            y1: sy - Math.max(5, rPx),
+            x2: sx + Math.max(5, rPx),
+            y2: sy + Math.max(5, rPx),
+            priority: 2
+          });
+        } else {
+          const sw = Math.max(3, el.width * tf.scale);
+          const sh = Math.max(12, el.lengthOrThick * tf.scale);
+          ctx2d.fillStyle = isSelected ? '#f43f5e' : '#0d9488';
+          ctx2d.strokeStyle = isSelected ? '#881337' : '#115e59';
+          ctx2d.lineWidth = 1;
+          ctx2d.fillRect(sx - sw / 2, sy - sh / 2, sw, sh);
+          ctx2d.strokeRect(sx - sw / 2, sy - sh / 2, sw, sh);
+
+          hitBoxes2d.push({
+            id: el.id,
+            cx: sx,
+            cy: sy,
+            x1: sx - Math.max(5, sw / 2),
+            y1: sy - sh / 2,
+            x2: sx + Math.max(5, sw / 2),
+            y2: sy + sh / 2,
+            priority: 2
+          });
+        }
+      }
+
+      // Draw active 2D Marquee Box if dragging
+      if (drag2dState && drag2dState.mode === 'MARQUEE') {
+        const rx = Math.min(drag2dState.startX, drag2dState.curX);
+        const ry = Math.min(drag2dState.startY, drag2dState.curY);
+        const rw = Math.abs(drag2dState.curX - drag2dState.startX);
+        const rh = Math.abs(drag2dState.curY - drag2dState.startY);
+
+        ctx2d.fillStyle = 'rgba(244, 63, 94, 0.16)';
+        ctx2d.strokeStyle = '#e11d48';
+        ctx2d.lineWidth = 1.6;
+        ctx2d.setLineDash([5, 3]);
+        ctx2d.fillRect(rx, ry, rw, rh);
+        ctx2d.strokeRect(rx, ry, rw, rh);
+        ctx2d.setLineDash([]);
+      }
+    }
+
+    canvas2d.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const rect = canvas2d.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      const useMarquee = (tool2dMode === 'BOX' || e.shiftKey);
+      drag2dState = {
+        mode: useMarquee ? 'MARQUEE' : 'PAN',
+        startX: mx,
+        startY: my,
+        curX: mx,
+        curY: my,
+        origPanX: pan2dX,
+        origPanY: pan2dY,
+        additive: e.ctrlKey || e.metaKey
+      };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!drag2dState) return;
+      const rect = canvas2d.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      drag2dState.curX = mx;
+      drag2dState.curY = my;
+
+      if (drag2dState.mode === 'PAN') {
+        pan2dX = drag2dState.origPanX + (mx - drag2dState.startX);
+        pan2dY = drag2dState.origPanY + (my - drag2dState.startY);
+      }
+      render2DCanvas();
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!drag2dState) return;
+      const dist = Math.hypot(drag2dState.curX - drag2dState.startX, drag2dState.curY - drag2dState.startY);
+
+      if (dist < 4) {
+        // Single click hit test
+        const mx = drag2dState.curX;
+        const my = drag2dState.curY;
+        const hits = hitBoxes2d
+          .filter(b => mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2)
+          .sort((a, b) => b.priority - a.priority);
+
+        if (hits.length > 0) {
+          const hitId = hits[0].id;
+          if (drag2dState.additive) {
+            toggleElementSelection(hitId);
+          } else {
+            setSelection([hitId], true);
+          }
+        } else if (!drag2dState.additive) {
+          setSelection([], false);
+        }
+      } else if (drag2dState.mode === 'MARQUEE') {
+        // Marquee box intersection
+        const bx1 = Math.min(drag2dState.startX, drag2dState.curX);
+        const by1 = Math.min(drag2dState.startY, drag2dState.curY);
+        const bx2 = Math.max(drag2dState.startX, drag2dState.curX);
+        const by2 = Math.max(drag2dState.startY, drag2dState.curY);
+
+        const matchedIds = hitBoxes2d
+          .filter(b => b.cx >= bx1 && b.cx <= bx2 && b.cy >= by1 && b.cy <= by2)
+          .map(b => b.id);
+
+        if (drag2dState.additive) {
+          const merged = new Set([...selectedIds, ...matchedIds]);
+          setSelection([...merged], true);
+        } else {
+          setSelection(matchedIds, true);
+        }
+        if (matchedIds.length > 0) {
+          showToast(`Selected ${matchedIds.length} elements in 2D view`);
+        }
+      }
+
+      drag2dState = null;
+      render2DCanvas();
+    });
+
+    canvas2d.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 0.87;
+      zoom2d = Math.min(12, Math.max(0.4, zoom2d * factor));
+      render2DCanvas();
+    }, { passive: false });
+
+    // =========================================================================
+    // 7. 3D THREE.JS SCENE RENDERER + 3D MARQUEE BOX MULTI-SELECT
+    // =========================================================================
+    const canvas3d = document.getElementById('canvas3d');
+    const viewport3dContainer = document.getElementById('viewport3dContainer');
+    const marquee3dBox = document.getElementById('marquee3dBox');
+
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+    camera.position.set(45, 36, 52);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.0);
+    dirLight1.position.set(60, 100, 70);
+    scene.add(dirLight1);
+    const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    dirLight2.position.set(-50, 40, -60);
+    scene.add(dirLight2);
+
+    const grid3d = new THREE.GridHelper(180, 36, 0x334155, 0x1e293b);
+    scene.add(grid3d);
+
+    const pilesGroup3d = new THREE.Group();
+    const footingsGroup3d = new THREE.Group();
+    const dropsGroup3d = new THREE.Group();
+    scene.add(pilesGroup3d);
+    scene.add(footingsGroup3d);
+    scene.add(dropsGroup3d);
+
+    const meshMap3d = new Map();
+    const raycaster3d = new THREE.Raycaster();
+    const pointer3d = new THREE.Vector2();
+
+    function resize3D() {
+      const rect = viewport3dContainer.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(rect.width, rect.height, false);
+    }
+    window.addEventListener('resize', () => {
+      resize3D();
+      render2DCanvas();
+    });
+    resize3D();
+
+    function rebuild3DScene() {
+      while (pilesGroup3d.children.length > 0) pilesGroup3d.remove(pilesGroup3d.children[0]);
+      while (footingsGroup3d.children.length > 0) footingsGroup3d.remove(footingsGroup3d.children[0]);
+      while (dropsGroup3d.children.length > 0) dropsGroup3d.remove(dropsGroup3d.children[0]);
+      meshMap3d.clear();
+
+      if (allElements.length === 0) return;
+
+      let sumX = 0, sumY = 0;
+      for (const el of allElements) {
+        sumX += el.x;
+        sumY += el.y;
+      }
+      const cx = sumX / allElements.length;
+      const cy = sumY / allElements.length;
+
+      for (const el of allElements) {
+        const rot = rotate2D(el.x - cx, el.y - cy, alignAngleRad);
+        const tx = rot.x;
+        const ty = el.z;
+        const tz = -rot.y;
+
+        if (el.category === 'PILE') {
+          const radius = Math.max(0.18, el.width / 2);
+          const height = Math.max(1.0, el.lengthOrThick);
+          const geo = el.isCircular
+            ? new THREE.CylinderGeometry(radius, radius, height, 14)
+            : new THREE.BoxGeometry(el.width, height, el.depth);
+
+          const isSelected = selectedIds.has(el.id);
+          const baseColor = isSelected
+            ? 0xf43f5e
+            : (el.subType === 'Square Pile' ? 0x0284c7 : 0x14b8a6);
+
+          const mat = new THREE.MeshStandardMaterial({
+            color: baseColor,
+            roughness: 0.35,
+            metalness: 0.1
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(tx, ty, tz);
+          mesh.userData = { elementId: el.id };
+          pilesGroup3d.add(mesh);
+          meshMap3d.set(el.id, mesh);
+        } else if (el.category === 'DROPPANEL') {
+          const w = Math.max(0.5, el.width);
+          const d = Math.max(0.5, el.depth);
+          const h = Math.max(0.25, el.lengthOrThick);
+          const geo = new THREE.BoxGeometry(w, h, d);
+
+          const isSelected = selectedIds.has(el.id);
+          const mat = new THREE.MeshStandardMaterial({
+            color: isSelected ? 0xf43f5e : 0xf59e0b,
+            transparent: true,
+            opacity: isSelected ? 0.62 : 0.38,
+            roughness: 0.45
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(tx, ty, tz);
+          mesh.userData = { elementId: el.id };
+
+          const edges = new THREE.EdgesGeometry(geo);
+          const lineMat = new THREE.LineBasicMaterial({
+            color: isSelected ? 0xfda4af : 0xfcd34d
+          });
+          const wire = new THREE.LineSegments(edges, lineMat);
+          mesh.add(wire);
+
+          dropsGroup3d.add(mesh);
+          meshMap3d.set(el.id, mesh);
+        } else {
+          const w = Math.max(0.5, el.width);
+          const d = Math.max(0.5, el.depth);
+          const h = Math.max(0.25, el.lengthOrThick);
+          const geo = new THREE.BoxGeometry(w, h, d);
+
+          const isSelected = selectedIds.has(el.id);
+          const mat = new THREE.MeshStandardMaterial({
+            color: isSelected ? 0xf43f5e : 0x6366f1,
+            transparent: true,
+            opacity: isSelected ? 0.58 : 0.32,
+            roughness: 0.5
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(tx, ty, tz);
+          mesh.userData = { elementId: el.id };
+
+          const edges = new THREE.EdgesGeometry(geo);
+          const lineMat = new THREE.LineBasicMaterial({
+            color: isSelected ? 0xfda4af : 0xa5b4fc
+          });
+          const wire = new THREE.LineSegments(edges, lineMat);
+          mesh.add(wire);
+
+          footingsGroup3d.add(mesh);
+          meshMap3d.set(el.id, mesh);
+        }
+      }
+    }
+
+    function update3DHighlight() {
+      for (const el of allElements) {
+        const mesh = meshMap3d.get(el.id);
+        if (!mesh) continue;
+        const isSelected = selectedIds.has(el.id);
+        if (el.category === 'PILE') {
+          mesh.material.color.setHex(
+            isSelected ? 0xf43f5e : (el.subType === 'Square Pile' ? 0x0284c7 : 0x14b8a6)
+          );
+        } else if (el.category === 'DROPPANEL') {
+          mesh.material.color.setHex(isSelected ? 0xf43f5e : 0xf59e0b);
+          mesh.material.opacity = isSelected ? 0.62 : 0.38;
+          if (mesh.children[0]) {
+            mesh.children[0].material.color.setHex(isSelected ? 0xfda4af : 0xfcd34d);
+          }
+        } else {
+          mesh.material.color.setHex(isSelected ? 0xf43f5e : 0x6366f1);
+          mesh.material.opacity = isSelected ? 0.58 : 0.32;
+          if (mesh.children[0]) {
+            mesh.children[0].material.color.setHex(isSelected ? 0xfda4af : 0xa5b4fc);
+          }
+        }
+      }
+    }
+
+    // 3D Mouse Interactions (Single Click + Marquee Box Selection)
+    let drag3dState = null;
+
+    canvas3d.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const rect = viewport3dContainer.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      const useMarquee = (tool3dMode === 'BOX' || e.shiftKey);
+      if (useMarquee) {
+        controls.enabled = false;
+        drag3dState = {
+          mode: 'MARQUEE',
+          startX: mx,
+          startY: my,
+          curX: mx,
+          curY: my,
+          additive: e.ctrlKey || e.metaKey
+        };
+        marquee3dBox.style.left = `${mx}px`;
+        marquee3dBox.style.top = `${my}px`;
+        marquee3dBox.style.width = '0px';
+        marquee3dBox.style.height = '0px';
+        marquee3dBox.classList.remove('hidden');
+      } else {
+        controls.enabled = true;
+        drag3dState = {
+          mode: 'ORBIT',
+          startX: mx,
+          startY: my,
+          curX: mx,
+          curY: my,
+          additive: e.ctrlKey || e.metaKey
+        };
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!drag3dState) return;
+      const rect = viewport3dContainer.getBoundingClientRect();
+      const mx = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const my = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+      drag3dState.curX = mx;
+      drag3dState.curY = my;
+
+      if (drag3dState.mode === 'MARQUEE') {
+        const left = Math.min(drag3dState.startX, mx);
+        const top = Math.min(drag3dState.startY, my);
+        const width = Math.abs(mx - drag3dState.startX);
+        const height = Math.abs(my - drag3dState.startY);
+        marquee3dBox.style.left = `${left}px`;
+        marquee3dBox.style.top = `${top}px`;
+        marquee3dBox.style.width = `${width}px`;
+        marquee3dBox.style.height = `${height}px`;
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!drag3dState) return;
+      const rect = viewport3dContainer.getBoundingClientRect();
+      const dist = Math.hypot(drag3dState.curX - drag3dState.startX, drag3dState.curY - drag3dState.startY);
+
+      if (drag3dState.mode === 'MARQUEE') {
+        marquee3dBox.classList.add('hidden');
+        controls.enabled = (tool3dMode === 'ORBIT');
+
+        if (dist >= 5) {
+          const bx1 = Math.min(drag3dState.startX, drag3dState.curX);
+          const by1 = Math.min(drag3dState.startY, drag3dState.curY);
+          const bx2 = Math.max(drag3dState.startX, drag3dState.curX);
+          const by2 = Math.max(drag3dState.startY, drag3dState.curY);
+
+          const visible3d = getVisibleElements3D();
+          const matchedIds = [];
+          const projVec = new THREE.Vector3();
+
+          camera.updateMatrixWorld();
+
+          for (const el of visible3d) {
+            const mesh = meshMap3d.get(el.id);
+            if (!mesh) continue;
+            projVec.copy(mesh.position).project(camera);
+            if (projVec.z < -1 || projVec.z > 1) continue;
+            const sx = (projVec.x * 0.5 + 0.5) * rect.width;
+            const sy = (-projVec.y * 0.5 + 0.5) * rect.height;
+            if (sx >= bx1 && sx <= bx2 && sy >= by1 && sy <= by2) {
+              matchedIds.push(el.id);
+            }
+          }
+
+          if (drag3dState.additive) {
+            const merged = new Set([...selectedIds, ...matchedIds]);
+            setSelection([...merged], true);
+          } else {
+            setSelection(matchedIds, true);
+          }
+          if (matchedIds.length > 0) {
+            showToast(`Selected ${matchedIds.length} elements in 3D view`);
+          }
+        }
+      } else if (dist < 4) {
+        // Single click raycast in 3D
+        pointer3d.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer3d.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster3d.setFromCamera(pointer3d, camera);
+        const targets = [
+          ...(document.getElementById('chkShowPiles3d').checked ? pilesGroup3d.children : []),
+          ...(document.getElementById('chkShowFootings3d').checked ? footingsGroup3d.children : []),
+          ...(document.getElementById('chkShowDrops3d').checked ? dropsGroup3d.children : [])
+        ];
+        const hits = raycaster3d.intersectObjects(targets, false);
+        if (hits.length > 0 && hits[0].object.userData.elementId) {
+          const hitId = hits[0].object.userData.elementId;
+          if (drag3dState.additive) {
+            toggleElementSelection(hitId);
+          } else {
+            setSelection([hitId], true);
+          }
+        }
+      }
+
+      drag3dState = null;
+    });
+
+    // =========================================================================
+    // 8. SELECTION MANAGEMENT, BATCH EDITING & UI RENDERING
+    // =========================================================================
+    function setSelection(idsArray, scrollTable = false) {
+      selectedIds = new Set(idsArray);
+      refreshSelectionUI(scrollTable);
+    }
+
+    function toggleElementSelection(id) {
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      refreshSelectionUI(false);
+    }
+
+    function refreshSelectionUI(scrollTable = false) {
+      const count = selectedIds.size;
+      const pill = document.getElementById('selectionCountPill');
+      const clearBtn = document.getElementById('btnClearSelection');
+      const batchPanel = document.getElementById('batchEditPanel');
+      const singlePanel = document.getElementById('singleInspectorPanel');
+      const badge = document.getElementById('inspCategoryBadge');
+
+      if (count > 0) {
+        pill.textContent = `${count} Selected`;
+        pill.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+
+      if (count > 1) {
+        // Multi-Select Batch Editor Mode
+        batchPanel.classList.remove('hidden');
+        singlePanel.classList.add('hidden');
+
+        const selectedEls = allElements.filter(e => selectedIds.has(e.id));
+        const pCnt = selectedEls.filter(e => e.category === 'PILE').length;
+        const fCnt = selectedEls.filter(e => e.category === 'FOOTING').length;
+        const dCnt = selectedEls.filter(e => e.category === 'DROPPANEL').length;
+        const sumVol = selectedEls.reduce((acc, x) => acc + (x.volume || 0), 0);
+
+        badge.textContent = `${count} Items`;
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300';
+
+        document.getElementById('batchTitle').textContent = `Batch Edit Selected (${count} Elements)`;
+        document.getElementById('batchBreakdown').textContent = `${pCnt} Piles · ${fCnt} Footings · ${dCnt} Drop Panels · Vol: ${sumVol.toFixed(2)} m³`;
+        document.getElementById('hud3dOverlay').innerHTML =
+          `Multi-Select Active: <strong>${count} elements</strong> (${pCnt} Piles, ${fCnt} Footings, ${dCnt} Drop Panels) — Ready for batch editing`;
+      } else if (count === 1) {
+        // Single Element Inspector Mode
+        batchPanel.classList.add('hidden');
+        singlePanel.classList.remove('hidden');
+
+        const onlyId = [...selectedIds][0];
+        const el = allElements.find(x => x.id === onlyId);
+        if (el) {
+          if (el.category === 'PILE') {
+            badge.textContent = `Pile (${el.subType})`;
+            badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200';
+          } else if (el.category === 'DROPPANEL') {
+            badge.textContent = `Drop Panel`;
+            badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
+          } else {
+            badge.textContent = `Footing (${el.subType})`;
+            badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200';
+          }
+
+          document.getElementById('inspIfcClass').textContent = el.ifcClass;
+          document.getElementById('inspMark').textContent = el.mark;
+          document.getElementById('inspFamilyType').textContent = el.familyType;
+          document.getElementById('inspCoords').textContent = `${el.x.toFixed(2)}, ${el.y.toFixed(2)}, ${el.z.toFixed(2)}`;
+          document.getElementById('inspSection').textContent = el.sectionText;
+          document.getElementById('inspLength').textContent = `${el.lengthOrThick.toFixed(2)} m`;
+          document.getElementById('inspVolume').textContent = `${el.volume.toFixed(3)} m³`;
+          document.getElementById('inspZone').value = el.zone;
+          document.getElementById('inspRig').value = el.rig;
+          document.getElementById('inspDate').value = el.workDate || '';
+          document.getElementById('inspStatus').value = el.status;
+          document.getElementById('inspNotes').value = el.notes || '';
+
+          const propEntries = Object.entries(el.props || {});
+          document.getElementById('inspPropsList').innerHTML = propEntries.length > 0
+            ? propEntries.map(([k, v]) => `<div><span class="text-slate-500">${k}:</span> <strong>${v}</strong></div>`).join('')
+            : '<span class="text-slate-400">No additional IFC Property Sets</span>';
+
+          document.getElementById('hud3dOverlay').innerHTML =
+            `Selected: <strong>${el.mark}</strong> · <span class="text-teal-300">${el.categoryLabel} (${el.subType})</span> · ${el.zone} / ${el.rig} · ${el.familyType}`;
+
+          if (scrollTable) {
+            const row = document.querySelector(`#elementsTableBody tr[data-id="${CSS.escape(onlyId)}"]`);
+            if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        }
+      } else {
+        // Nothing Selected
+        batchPanel.classList.add('hidden');
+        singlePanel.classList.remove('hidden');
+        badge.textContent = 'None';
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200';
+        document.getElementById('inspIfcClass').textContent = '-';
+        document.getElementById('inspMark').textContent = '-';
+        document.getElementById('inspFamilyType').textContent = 'Click an element or drag a selection box in 2D/3D';
+        document.getElementById('inspCoords').textContent = '-';
+        document.getElementById('inspSection').textContent = '-';
+        document.getElementById('inspLength').textContent = '-';
+        document.getElementById('inspVolume').textContent = '-';
+        document.getElementById('inspZone').value = '';
+        document.getElementById('inspRig').value = '';
+        document.getElementById('inspDate').value = '';
+        document.getElementById('inspNotes').value = '';
+        document.getElementById('hud3dOverlay').textContent =
+          'Click element to inspect · Drag-box in 2D or switch to "Box Select" in 3D to multi-select';
+      }
+
+      renderTable();
+      render2DCanvas();
+      update3DHighlight();
+    }
+
+    function refreshKPIsAndZones() {
+      const piles = allElements.filter(e => e.category === 'PILE');
+      const footings = allElements.filter(e => e.category === 'FOOTING');
+      const drops = allElements.filter(e => e.category === 'DROPPANEL');
+
+      const totalPileLen = piles.reduce((acc, p) => acc + (p.lengthOrThick || 0), 0);
+      const totalFootingVol = footings.reduce((acc, f) => acc + (f.volume || 0), 0);
+      const totalDropVol = drops.reduce((acc, d) => acc + (d.volume || 0), 0);
+      const totalVol = allElements.reduce((acc, x) => acc + (x.volume || 0), 0);
+      const completedCount = allElements.filter(x => x.status === 'Completed').length;
+      const pct = allElements.length ? ((completedCount / allElements.length) * 100).toFixed(1) : '0.0';
+
+      let minZ = Infinity, maxZ = -Infinity;
+      for (const el of allElements) {
+        const halfH = (el.lengthOrThick || 0) * 0.5;
+        minZ = Math.min(minZ, el.z - halfH);
+        maxZ = Math.max(maxZ, el.z + halfH);
+      }
+      const zRangeText = allElements.length
+        ? `Z: ${minZ.toFixed(1)} to ${maxZ.toFixed(1)} m`
+        : 'Z: 0.0 to 0.0 m';
+
+      document.getElementById('kpiTotalCount').textContent = allElements.length.toLocaleString();
+      document.getElementById('kpiTotalSub').textContent = `${piles.length} Piles · ${footings.length} Ftgs · ${drops.length} Drops`;
+
+      document.getElementById('kpiPileCount').textContent = piles.length.toLocaleString();
+      document.getElementById('kpiPileSub').textContent = `Total Length: ${totalPileLen.toFixed(2)} m`;
+
+      document.getElementById('kpiFootingCount').textContent = footings.length.toLocaleString();
+      document.getElementById('kpiFootingSub').textContent = `Footing Vol: ${totalFootingVol.toFixed(2)} m³`;
+
+      document.getElementById('kpiDropCount').textContent = drops.length.toLocaleString();
+      document.getElementById('kpiDropSub').textContent = `Drop Vol: ${totalDropVol.toFixed(2)} m³`;
+
+      document.getElementById('kpiTotalVolume').textContent = `${totalVol.toFixed(2)} m³`;
+      document.getElementById('kpiProgressSub').textContent = `Done: ${pct}% · ${zRangeText}`;
+
+      document.getElementById('badgePileTotal').textContent = piles.length.toLocaleString();
+      document.getElementById('badgeFootingTotal').textContent = footings.length.toLocaleString();
+      document.getElementById('badgeDropTotal').textContent = drops.length.toLocaleString();
+
+      const zoneSel = document.getElementById('zoneFilter');
+      const currentZone = zoneSel.value;
+      const zoneRigs = [...new Set(allElements.map(e => `${e.zone} · ${e.rig}`))].sort();
+      zoneSel.innerHTML = `<option value="ALL">All Zones / Rigs</option>` +
+        zoneRigs.map(z => `<option value="${z}">${z}</option>`).join('');
+      if (zoneRigs.includes(currentZone)) zoneSel.value = currentZone;
+    }
+
+    function getFilteredElements() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const cat = document.getElementById('categoryFilter').value;
+      const zoneRigFilter = document.getElementById('zoneFilter').value;
+
+      return allElements.filter(el => {
+        if (cat !== 'ALL' && el.category !== cat) return false;
+        const zr = `${el.zone} · ${el.rig}`;
+        if (zoneRigFilter !== 'ALL' && zr !== zoneRigFilter) return false;
+        if (!q) return true;
+        const hay = `${el.mark} ${el.categoryLabel} ${el.subType} ${el.familyType} ${el.ifcClass} ${el.zone} ${el.rig} ${el.workDate} ${el.status} ${el.notes}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderTable() {
+      const filtered = getFilteredElements();
+      const tbody = document.getElementById('elementsTableBody');
+      const displaySlice = filtered.slice(0, 400);
+
+      document.getElementById('tableCountHeader').textContent =
+        `Showing ${displaySlice.length} of ${filtered.length} items (Total ${allElements.length})`;
+
+      const allSliceSelected = displaySlice.length > 0 && displaySlice.every(el => selectedIds.has(el.id));
+      document.getElementById('chkSelectAllVisible').checked = allSliceSelected;
+
+      tbody.innerHTML = displaySlice.map(el => {
+        const isSelected = selectedIds.has(el.id);
+
+        let catBadgeClass = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        if (el.category === 'PILE') {
+          catBadgeClass = 'bg-teal-50 text-teal-700 border-teal-200';
+        } else if (el.category === 'DROPPANEL') {
+          catBadgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+        }
+
+        let statusBadgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
+        if (el.status === 'Completed') statusBadgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        else if (el.status === 'In Progress') statusBadgeClass = 'bg-sky-50 text-sky-700 border-sky-200';
+        else if (el.status === 'Hold') statusBadgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+
+        return `
+          <tr data-id="${el.id}" class="cursor-pointer transition ${isSelected ? 'bg-rose-50/90' : 'hover:bg-slate-50'}">
+            <td class="py-2 px-2.5 text-center" onclick="event.stopPropagation()">
+              <input type="checkbox" data-chk-id="${el.id}" ${isSelected ? 'checked' : ''} class="row-chk rounded text-rose-600" />
+            </td>
+            <td class="py-2 px-2.5 font-semibold text-slate-900 whitespace-nowrap">${el.mark}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${catBadgeClass}">
+                ${el.categoryLabel}
+              </span>
+            </td>
+            <td class="py-2 px-2.5 text-slate-700 max-w-[260px] truncate" title="${el.familyType}">
+              ${el.familyType}
+            </td>
+            <td class="py-2 px-2.5 text-slate-600 whitespace-nowrap">${el.zone} · ${el.rig}</td>
+            <td class="py-2 px-2.5 font-mono text-xs text-slate-600 whitespace-nowrap">${el.workDate || '-'}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-800">${el.lengthOrThick.toFixed(2)}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-800">${el.volume.toFixed(3)}</td>
+            <td class="py-2 px-2.5 text-center whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadgeClass}">
+                ${el.status}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+        tr.addEventListener('click', (e) => {
+          const id = tr.getAttribute('data-id');
+          if (e.ctrlKey || e.metaKey) {
+            toggleElementSelection(id);
+          } else {
+            setSelection([id], false);
+          }
+        });
+      });
+
+      tbody.querySelectorAll('input.row-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          toggleElementSelection(chk.getAttribute('data-chk-id'));
+        });
+      });
+    }
+
+    function loadDataset(items, labelText) {
+      allElements = items;
+      pan2dX = 0;
+      pan2dY = 0;
+      zoom2d = 1.0;
+
+      alignAngleRad = computeOrthogonalGridAngle(allElements);
+      document.getElementById('gridAngleInput').value = ((alignAngleRad * 180) / Math.PI).toFixed(1);
+      document.getElementById('activeModelLabel').textContent = labelText;
+
+      refreshKPIsAndZones();
+      rebuild3DScene();
+      render2DCanvas();
+
+      if (allElements.length > 0) {
+        setSelection([allElements[0].id], false);
+      } else {
+        setSelection([], false);
+      }
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & ANIMATION LOOP
+    // =========================================================================
+    document.getElementById('ifcFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = parseIfcFile(text);
+        if (parsed.length === 0) {
+          showToast('No pile or foundation elements found in this IFC file.');
+          return;
+        }
+        const pileCnt = parsed.filter(x => x.category === 'PILE').length;
+        const ftgCnt = parsed.filter(x => x.category === 'FOOTING').length;
+        const dropCnt = parsed.filter(x => x.category === 'DROPPANEL').length;
+        loadDataset(
+          parsed,
+          `File: ${file.name} (${pileCnt} Piles · ${ftgCnt} Footings · ${dropCnt} Drop Panels)`
+        );
+        showToast(`Loaded ${file.name}: ${pileCnt} Piles, ${ftgCnt} Footings & ${dropCnt} Drop Panels`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error parsing IFC file.');
+      }
+    });
+
+    document.getElementById('btnLoadSample').addEventListener('click', () => {
+      const sample = createRealisticSampleModel();
+      loadDataset(sample, 'Active Model: PFM_STR_FACTORY_PH2_detached.ifc (Built-in Sample Dataset)');
+      showToast('Sample dataset loaded and straightened.');
+    });
+
+    document.getElementById('btnAlignHorizontal').addEventListener('click', () => {
+      alignAngleRad = computeOrthogonalGridAngle(allElements);
+      document.getElementById('gridAngleInput').value = ((alignAngleRad * 180) / Math.PI).toFixed(1);
+      pan2dX = 0;
+      pan2dY = 0;
+      zoom2d = 1.0;
+      rebuild3DScene();
+      render2DCanvas();
+      showToast('Grid auto-straightened to orthogonal 0°/90° alignment.');
+    });
+
+    document.getElementById('gridAngleInput').addEventListener('input', (e) => {
+      const deg = parseFloat(e.target.value);
+      if (Number.isNaN(deg)) return;
+      alignAngleRad = (deg * Math.PI) / 180;
+      rebuild3DScene();
+      render2DCanvas();
+    });
+
+    document.getElementById('btnResetCamera').addEventListener('click', () => {
+      pan2dX = 0;
+      pan2dY = 0;
+      zoom2d = 1.0;
+      render2DCanvas();
+
+      camera.position.set(45, 36, 52);
+      controls.target.set(0, -6, 0);
+      controls.update();
+    });
+
+    // 2D Tool Modes (Box Select vs Pan)
+    document.getElementById('btn2dToolBox').addEventListener('click', () => {
+      tool2dMode = 'BOX';
+      document.getElementById('btn2dToolBox').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-600 text-white transition';
+      document.getElementById('btn2dToolPan').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+      canvas2d.style.cursor = 'crosshair';
+    });
+
+    document.getElementById('btn2dToolPan').addEventListener('click', () => {
+      tool2dMode = 'PAN';
+      document.getElementById('btn2dToolPan').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white transition';
+      document.getElementById('btn2dToolBox').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+      canvas2d.style.cursor = 'grab';
+    });
+    canvas2d.style.cursor = 'crosshair';
+
+    // 3D Tool Modes (Orbit vs Box Select)
+    document.getElementById('btn3dToolOrbit').addEventListener('click', () => {
+      tool3dMode = 'ORBIT';
+      controls.enabled = true;
+      document.getElementById('btn3dToolOrbit').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white transition';
+      document.getElementById('btn3dToolBox').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+      canvas3d.style.cursor = 'grab';
+    });
+
+    document.getElementById('btn3dToolBox').addEventListener('click', () => {
+      tool3dMode = 'BOX';
+      controls.enabled = false;
+      document.getElementById('btn3dToolBox').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-600 text-white transition';
+      document.getElementById('btn3dToolOrbit').className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+      canvas3d.style.cursor = 'crosshair';
+    });
+
+    // 2D Plan vs Elevation
+    document.getElementById('btnModePlan').addEventListener('click', () => {
+      view2dMode = 'PLAN';
+      pan2dX = 0; pan2dY = 0; zoom2d = 1.0;
+      document.getElementById('btnModePlan').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white';
+      document.getElementById('btnModeElev').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100';
+      render2DCanvas();
+    });
+
+    document.getElementById('btnModeElev').addEventListener('click', () => {
+      view2dMode = 'ELEV';
+      pan2dX = 0; pan2dY = 0; zoom2d = 1.0;
+      document.getElementById('btnModeElev').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white';
+      document.getElementById('btnModePlan').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100';
+      render2DCanvas();
+    });
+
+    // Layer Visibility Toggles (2D & 3D)
+    document.getElementById('chkShowPiles2d').addEventListener('change', render2DCanvas);
+    document.getElementById('chkShowFootings2d').addEventListener('change', render2DCanvas);
+    document.getElementById('chkShowDrops2d').addEventListener('change', render2DCanvas);
+
+    document.getElementById('chkShowPiles3d').addEventListener('change', (e) => {
+      pilesGroup3d.visible = e.target.checked;
+    });
+    document.getElementById('chkShowFootings3d').addEventListener('change', (e) => {
+      footingsGroup3d.visible = e.target.checked;
+    });
+    document.getElementById('chkShowDrops3d').addEventListener('change', (e) => {
+      dropsGroup3d.visible = e.target.checked;
+    });
+
+    // Search & Filters
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('categoryFilter').addEventListener('change', renderTable);
+    document.getElementById('zoneFilter').addEventListener('change', renderTable);
+
+    // Table Select-All & Clear Selection
+    document.getElementById('chkSelectAllVisible').addEventListener('change', (e) => {
+      const visibleSlice = getFilteredElements().slice(0, 400);
+      if (e.target.checked) {
+        const merged = new Set([...selectedIds, ...visibleSlice.map(x => x.id)]);
+        setSelection([...merged], false);
+      } else {
+        const removeSet = new Set(visibleSlice.map(x => x.id));
+        setSelection([...selectedIds].filter(id => !removeSet.has(id)), false);
+      }
+    });
+
+    document.getElementById('btnClearSelection').addEventListener('click', () => setSelection([], false));
+    document.getElementById('btnBatchDeselect').addEventListener('click', () => setSelection([], false));
+
+    // Apply Single Element Update
+    document.getElementById('btnUpdateElement').addEventListener('click', () => {
+      if (selectedIds.size !== 1) return;
+      const onlyId = [...selectedIds][0];
+      const el = allElements.find(x => x.id === onlyId);
+      if (!el) return;
+
+      el.zone = document.getElementById('inspZone').value.trim() || el.zone;
+      el.rig = document.getElementById('inspRig').value.trim() || el.rig;
+      el.workDate = document.getElementById('inspDate').value;
+      el.status = document.getElementById('inspStatus').value;
+      el.notes = document.getElementById('inspNotes').value.trim();
+
+      refreshKPIsAndZones();
+      refreshSelectionUI(false);
+      showToast(`Updated ${el.mark} (${el.categoryLabel})`);
+    });
+
+    // Apply Batch Update to All Selected Elements
+    document.getElementById('btnApplyBatch').addEventListener('click', () => {
+      if (selectedIds.size === 0) return;
+
+      const newZone = document.getElementById('batchZone').value.trim();
+      const newRig = document.getElementById('batchRig').value.trim();
+      const newDate = document.getElementById('batchDate').value;
+      const newStatus = document.getElementById('batchStatus').value;
+      const newNotes = document.getElementById('batchNotes').value.trim();
+
+      let updatedCount = 0;
+      for (const el of allElements) {
+        if (!selectedIds.has(el.id)) continue;
+        if (newZone) el.zone = newZone;
+        if (newRig) el.rig = newRig;
+        if (newDate) el.workDate = newDate;
+        if (newStatus) el.status = newStatus;
+        if (newNotes) el.notes = newNotes;
+        updatedCount++;
+      }
+
+      // Reset batch inputs after applying
+      document.getElementById('batchZone').value = '';
+      document.getElementById('batchRig').value = '';
+      document.getElementById('batchDate').value = '';
+      document.getElementById('batchStatus').value = '';
+      document.getElementById('batchNotes').value = '';
+
+      refreshKPIsAndZones();
+      refreshSelectionUI(false);
+      showToast(`Batch updated ${updatedCount} elements simultaneously!`);
+    });
+
+    // Export CSV
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const filtered = getFilteredElements();
+      const headers = [
+        'Tag_Mark', 'Category', 'SubType', 'IFC_Class', 'Family_Type',
+        'Zone', 'Rig_ID', 'Work_Date', 'X_m', 'Y_m', 'Z_m',
+        'Section', 'Length_or_Thickness_m', 'Volume_m3', 'Status', 'Notes'
+      ];
+      const rows = filtered.map(el => [
+        el.mark, el.categoryLabel, el.subType, el.ifcClass, el.familyType,
+        el.zone, el.rig, el.workDate, el.x.toFixed(3), el.y.toFixed(3), el.z.toFixed(3),
+        el.sectionText, el.lengthOrThick.toFixed(3), el.volume.toFixed(3), el.status, el.notes
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bim_takeoff_schedule_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filtered.length} rows to CSV.`);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('load', () => {
+      const sample = createRealisticSampleModel();
+      loadDataset(sample, 'Active Model: PFM_STR_FACTORY_PH2_detached.ifc (Built-in Sample Dataset)');
+      animate();
+    });
+  </script>
+</body>
+</html>
