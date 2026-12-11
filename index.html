@@ -680,6 +680,9 @@
             <button id="btnClearSelection" class="hidden px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
               Clear
             </button>
+            <button id="btnClearInspectorFields" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition" title="Clear Zone, Rig ID, Planned Date, Actual Date, Status, Revision Tag, and Notes">
+              Clear Fields
+            </button>
             <span id="inspCategoryBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
               None
             </span>
@@ -870,6 +873,9 @@
           <div class="flex gap-2">
             <button id="btnUpdateElement" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
               Save Revision
+            </button>
+            <button id="btnClearInspectorFields" type="button" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold transition" title="Clear Zone, Rig ID, Planned Date, Actual Date, Status, Revision Tag, and Notes to blank">
+              Clear
             </button>
             <button id="btnDuplicateElement" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition" title="Clone this element (+1.2m offset)">
               Duplicate
@@ -5840,6 +5846,71 @@
       refreshSelectionUI(false);
       scheduleAutoSave();
       showToast(`Saved revision for ${el.mark} (${el.revTag})`);
+    });
+
+    // Clear Inspector Fields to Blank (Zone, Rig ID, Planned Date, Actual Date, Status, Revision Tag, Notes)
+    document.getElementById('btnClearInspectorFields').addEventListener('click', () => {
+      document.getElementById('inspZone').value = '';
+      document.getElementById('inspRig').value = '';
+      document.getElementById('inspPlanDate').value = '';
+      document.getElementById('inspActualDate').value = '';
+      document.getElementById('inspStatus').value = '';
+      document.getElementById('inspRevTag').value = '';
+      document.getElementById('inspNotes').value = '';
+
+      document.getElementById('batchZone').value = '';
+      document.getElementById('batchRig').value = '';
+      document.getElementById('batchPlanDate').value = '';
+      document.getElementById('batchActualDate').value = '';
+      document.getElementById('batchLength').value = '';
+      document.getElementById('batchRevTag').value = '';
+      document.getElementById('batchStatus').value = '';
+      document.getElementById('batchNotes').value = '';
+
+      if (selectedIds.size === 1) {
+        const onlyId = [...selectedIds][0];
+        const el = allElements.find(x => x.id === onlyId);
+        if (el) {
+          el.zone = '';
+          el.rig = '';
+          el.planDate = '';
+          el.workDate = '';
+          el.actualDate = '';
+          el.status = '';
+          el.revTag = '';
+          el.notes = '';
+
+          refreshKPIsAndZones();
+          renderTable();
+          render2DCanvas();
+          update3DHighlight();
+          scheduleAutoSave();
+          showToast(`Cleared fields for ${el.mark} to blank`);
+          return;
+        }
+      } else if (selectedIds.size > 1) {
+        let clearedCount = 0;
+        for (const el of allElements) {
+          if (!selectedIds.has(el.id)) continue;
+          el.zone = '';
+          el.rig = '';
+          el.planDate = '';
+          el.workDate = '';
+          el.actualDate = '';
+          el.status = '';
+          el.revTag = '';
+          el.notes = '';
+          clearedCount++;
+        }
+
+        refreshKPIsAndZones();
+        refreshSelectionUI(false);
+        scheduleAutoSave();
+        showToast(`Cleared fields for ${clearedCount} selected items to blank`);
+        return;
+      }
+
+      showToast('Cleared inspector fields to blank');
     });
 
     // Export CSV
