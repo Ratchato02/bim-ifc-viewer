@@ -1424,7 +1424,6 @@
       renderGridChips();
       refreshKPIsAndZones();
       rebuild3DScene();
-      rebuild3DGrids();
       render2DCanvas();
 
       if (allElements.length > 0) {
@@ -2439,19 +2438,8 @@
       });
       gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
 
-      document.getElementById('newGridLabel').value = '';
-      document.getElementById('newGridPos').value = '';
-
-      if (!showGrids) {
-        showGrids = true;
-        const btn = document.getElementById('btnToggleGrids');
-        btn.textContent = 'Grids: ON';
-        btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-500 transition';
-      }
-
       renderGridChips();
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
       showToast(`Added ${axis === 'V' ? 'Vertical' : 'Horizontal'} Grid "${label}" at ${pos.toFixed(2)} m`);
     }
@@ -2492,7 +2480,6 @@
           gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
           renderGridChips();
           render2DCanvas();
-          rebuild3DGrids();
           scheduleAutoSave();
         });
       });
@@ -2504,7 +2491,6 @@
           if (!g) return;
           g.label = inp.value;
           render2DCanvas();
-          rebuild3DGrids();
           scheduleAutoSave();
         });
         inp.addEventListener('keydown', (e) => {
@@ -2522,7 +2508,6 @@
           gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
           renderGridChips();
           render2DCanvas();
-          rebuild3DGrids();
           scheduleAutoSave();
         });
         inp.addEventListener('keydown', (e) => {
@@ -2537,7 +2522,6 @@
           if (quickEditGridId === gid) closeGridQuickEditor();
           renderGridChips();
           render2DCanvas();
-          rebuild3DGrids();
           scheduleAutoSave();
         });
       });
@@ -3181,7 +3165,6 @@
         gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
         renderGridChips();
         render2DCanvas();
-        rebuild3DGrids();
         scheduleAutoSave();
         if (movedGrid && dist >= 3) {
           showToast(
@@ -3289,7 +3272,6 @@
     const squareGroup3d = new THREE.Group();
     const footingsGroup3d = new THREE.Group();
     const dropsGroup3d = new THREE.Group();
-    scene.add(gridsGroup3d);
     scene.add(spunGroup3d);
     scene.add(squareGroup3d);
     scene.add(footingsGroup3d);
@@ -3374,100 +3356,6 @@
       camera.position.copy(targetPt.clone().addScaledVector(offsetDir, focusDist));
       controls.update();
       showToast(`Focused 3D camera on ${cnt} selected element(s)`);
-    }
-
-    function create3DGridLabelSprite(label, isVertical) {
-      const size = 128;
-      const c = document.createElement('canvas');
-      c.width = size;
-      c.height = size;
-      const g = c.getContext('2d');
-
-      g.clearRect(0, 0, size, size);
-      g.beginPath();
-      g.arc(size / 2, size / 2, 52, 0, Math.PI * 2);
-      g.fillStyle = isVertical ? '#f59e0b' : '#0284c7';
-      g.fill();
-
-      g.lineWidth = 6;
-      g.strokeStyle = '#ffffff';
-      g.stroke();
-
-      g.fillStyle = isVertical ? '#0f172a' : '#ffffff';
-      const fontSize = String(label).length >= 3 ? 34 : 44;
-      g.font = `bold ${fontSize}px Inter, sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(String(label), size / 2, size / 2 + 2);
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.needsUpdate = true;
-      const mat = new THREE.SpriteMaterial({
-        map: tex,
-        transparent: true,
-        depthTest: false
-      });
-      const sprite = new THREE.Sprite(mat);
-      sprite.scale.set(2.6, 2.6, 1);
-      sprite.renderOrder = 10;
-      return sprite;
-    }
-
-    function rebuild3DGrids() {
-      while (gridsGroup3d.children.length > 0) {
-        const child = gridsGroup3d.children[0];
-        if (child.material && child.material.map) {
-          child.material.map.dispose();
-        }
-        if (child.material) child.material.dispose();
-        if (child.geometry) child.geometry.dispose();
-        gridsGroup3d.remove(child);
-      }
-      if (!showGrids || gridLines.length === 0 || allElements.length === 0) return;
-
-      const { cx, cy } = getModelPlanCenter();
-      const rotCenter = rotate2D(cx, cy, alignAngleRad);
-
-      let minX = -30, maxX = 30, minZ = -30, maxZ = 30;
-      for (const el of allElements) {
-        const rot = rotate2D(el.x - cx, el.y - cy, alignAngleRad);
-        minX = Math.min(minX, rot.x - 5);
-        maxX = Math.max(maxX, rot.x + 5);
-        minZ = Math.min(minZ, -rot.y - 5);
-        maxZ = Math.max(maxZ, -rot.y + 5);
-      }
-
-      for (const g of gridLines) {
-        const isV = g.axis === 'V';
-        const lineMat = new THREE.LineBasicMaterial({
-          color: isV ? 0xf59e0b : 0x38bdf8,
-          transparent: true,
-          opacity: 0.78
-        });
-
-        let pts = [];
-        let labelPos = null;
-
-        if (isV) {
-          const tx = g.pos - rotCenter.x;
-          pts = [new THREE.Vector3(tx, 0.08, minZ), new THREE.Vector3(tx, 0.08, maxZ)];
-          // North (-Z in Three.js) position only
-          labelPos = new THREE.Vector3(tx, 0.65, minZ - 1.6);
-        } else {
-          const tz = -(g.pos - rotCenter.y);
-          pts = [new THREE.Vector3(minX, 0.08, tz), new THREE.Vector3(maxX, 0.08, tz)];
-          // West (-X in Three.js) position only
-          labelPos = new THREE.Vector3(minX - 1.6, 0.65, tz);
-        }
-
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const line = new THREE.Line(geo, lineMat);
-        gridsGroup3d.add(line);
-
-        const sprite = create3DGridLabelSprite(g.label, isV);
-        sprite.position.copy(labelPos);
-        gridsGroup3d.add(sprite);
-      }
     }
 
     function rebuild3DScene() {
@@ -5027,7 +4915,6 @@
       renderGridChips();
       refreshKPIsAndZones();
       rebuild3DScene();
-      rebuild3DGrids();
       render2DCanvas();
       set3dCameraPreset('ISO');
 
@@ -5162,7 +5049,6 @@
         ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-500 transition'
         : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
     });
 
@@ -5184,7 +5070,6 @@
       btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-500 transition';
       renderGridChips();
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
       showToast(`Auto-detected ${gridLines.length} orthogonal grid lines`);
     });
@@ -5194,7 +5079,6 @@
       closeGridQuickEditor();
       renderGridChips();
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
       showToast('Cleared all grid lines');
     });
@@ -5207,7 +5091,6 @@
       g.label = e.target.value;
       renderGridChips();
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
     });
     document.getElementById('gqeLabelInput').addEventListener('keydown', (e) => {
@@ -5221,7 +5104,6 @@
       gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
       renderGridChips();
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
     });
     document.getElementById('btnGqeNudgeMinus').addEventListener('click', () => {
@@ -5231,7 +5113,6 @@
       document.getElementById('gqePosInput').value = g.pos.toFixed(2);
       renderGridChips();
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
     });
     document.getElementById('btnGqeNudgePlus').addEventListener('click', () => {
@@ -5241,7 +5122,6 @@
       document.getElementById('gqePosInput').value = g.pos.toFixed(2);
       renderGridChips();
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
     });
     document.getElementById('btnGqeDelete').addEventListener('click', () => {
@@ -5250,7 +5130,6 @@
       closeGridQuickEditor();
       renderGridChips();
       render2DCanvas();
-      rebuild3DGrids();
       scheduleAutoSave();
     });
 
@@ -5684,7 +5563,6 @@
       renderGridChips();
       render2DCanvas();
       rebuild3DScene();
-      rebuild3DGrids();
       scheduleAutoSave();
       showToast(`Grid aligned orthogonal (${((alignAngleRad * 180) / Math.PI).toFixed(1)}°)`);
     });
@@ -5704,7 +5582,6 @@
       alignAngleRad = (deg * Math.PI) / 180;
       render2DCanvas();
       rebuild3DScene();
-      rebuild3DGrids();
       scheduleAutoSave();
     });
 
