@@ -898,12 +898,72 @@
             <button id="btnUpdateElement" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
               Save Revision
             </button>
-            <button id="btnClearInspectorFields" type="button" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold transition" title="Clear Zone, Rig ID, Planned Date, Actual Date, Status, Revision Tag, and Notes to blank">
+            <button id="btnClearInspectorFieldsBottom" type="button" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold transition" title="Clear Zone, Rig ID, Planned Date, Actual Date, Status, Revision Tag, and Notes to blank">
               Clear
             </button>
             <button id="btnDuplicateElement" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition" title="Clone this element (+1.2m offset)">
               Duplicate
             </button>
+            <button id="btnDeleteElement" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition" title="Delete this element from model">
+              Delete
+            </button>
+          </div>
+
+          <!-- IFC Property Sets Viewer -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5 text-[11px] space-y-1 max-h-[130px] overflow-y-auto">
+            <div class="font-bold text-slate-700 mb-1">IFC Property Sets</div>
+            <div id="inspPropsList" class="space-y-0.5 text-slate-600">
+              <span class="text-slate-400">Select an element to view IFC properties</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Autocomplete Datalists for Zone, Rig & Loop -->
+  <datalist id="zoneSuggestions"></datalist>
+  <datalist id="rigSuggestions"></datalist>
+  <datalist id="loopSuggestions"></datalist>
+
+  <!-- Floating Toast Notification -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white border border-slate-700 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl"></div>
+
+  <!-- Embedded Project JSON Payload -->
+  <script id="embedded-project-data" type="application/json">{}</script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Core Application State
+    let allElements = [];
+    let selectedIds = new Set();
+    let gridLines = [];
+    let alignAngleRad = 0;
+    let footingOffsetRad = 0;
+    let showGrids = true;
+    let snapGridsToPiles = true;
+    let view2dMode = 'PLAN';
+    let tool2dMode = 'BOX';
+    let tool3dMode = 'ORBIT';
+    let progressViewMode = 'TYPE';
+    let chartViewMode = 'WEEKLY';
+
+    let pan2dX = 0;
+    let pan2dY = 0;
+    let zoom2d = 1.0;
+    let drag2dState = null;
+    let hoveredGridId = null;
+    let quickEditGridId = null;
+
+    let isCustomLoadedModel = false;
+    let activeModelLabelText = 'Active Model: Project Piling 2.ifc — PMFAT New Building Phase 2 Construction (Embedded)';
+    let linkedJsonFileHandle = null;
+    let linkedJsonFileName = '';
+    let pendingDeleteArmed = false;
+    let pendingDeleteTimer = null;
+
     // Undo & Redo History Stacks & Fullscreen State
     const MAX_UNDO_STEPS = 40;
     let undoStack = [];
@@ -1014,65 +1074,6 @@
       updateUndoButtonUI();
       applyHistorySnapshot(next);
       showToast(`Redid: ${next.label}`);
-    }
-    }
-
-    function pushUndoSnapshot(actionLabel = 'Edit') {
-      if (!allElements || allElements.length === 0) return;
-      const snapshot = {
-        label: actionLabel,
-        elements: JSON.parse(JSON.stringify(allElements)),
-        gridLines: JSON.parse(JSON.stringify(gridLines)),
-        alignAngleRad,
-        footingOffsetRad,
-        showGrids,
-        snapGridsToPiles,
-        selectedIds: [...selectedIds]
-      };
-      undoStack.push(snapshot);
-      if (undoStack.length > MAX_UNDO_STEPS) {
-        undoStack.shift();
-      }
-      updateUndoButtonUI();
-    }
-
-    function performUndo() {
-      if (undoStack.length === 0) {
-        showToast('Nothing to undo');
-        return;
-      }
-      const prev = undoStack.pop();
-      updateUndoButtonUI();
-
-      allElements = prev.elements.map(normalizeElementScheduleFields);
-      gridLines = prev.gridLines;
-      alignAngleRad = prev.alignAngleRad;
-      footingOffsetRad = prev.footingOffsetRad;
-      showGrids = prev.showGrids;
-      snapGridsToPiles = prev.snapGridsToPiles;
-
-      document.getElementById('gridAngleInput').value = ((alignAngleRad * 180) / Math.PI).toFixed(1);
-
-      const btnGrids = document.getElementById('btnToggleGrids');
-      btnGrids.textContent = showGrids ? 'Grids: ON' : 'Grids: OFF';
-      btnGrids.className = showGrids
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-500 transition'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
-
-      const btnSnap = document.getElementById('btnToggleGridSnap');
-      btnSnap.textContent = snapGridsToPiles ? 'Snap Pile: ON' : 'Snap Pile: OFF';
-      btnSnap.className = snapGridsToPiles
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-700 text-emerald-100 hover:bg-emerald-600 transition'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
-
-      const validSelection = prev.selectedIds.filter(id => allElements.some(e => e.id === id));
-      renderGridChips();
-      refreshKPIsAndZones();
-      rebuild3DScene();
-      rebuild3DGrids();
-      setSelection(validSelection, false);
-      scheduleAutoSave();
-      showToast(`Undid: ${prev.label}`);
     }
 
     function setViewportFullscreen(target) {
@@ -5177,12 +5178,21 @@
       const prevVal = zoneFilter.value;
       const zones = [...new Set(allElements.map(e => e.zone).filter(Boolean))].sort();
       const rigs = [...new Set(allElements.map(e => e.rig).filter(Boolean))].sort();
+      const loops = [...new Set(allElements.map(e => e.loop).filter(Boolean))].sort();
+
       zoneFilter.innerHTML = `<option value="ALL">All Zones / Rigs</option>` +
         zones.map(z => `<option value="${z}">Zone: ${z}</option>`).join('') +
         rigs.map(r => `<option value="${r}">Rig: ${r}</option>`).join('');
       if ([...zoneFilter.options].some(o => o.value === prevVal)) {
         zoneFilter.value = prevVal;
       }
+
+      const zoneDl = document.getElementById('zoneSuggestions');
+      const rigDl = document.getElementById('rigSuggestions');
+      const loopDl = document.getElementById('loopSuggestions');
+      if (zoneDl) zoneDl.innerHTML = zones.map(z => `<option value="${z}">`).join('');
+      if (rigDl) rigDl.innerHTML = rigs.map(r => `<option value="${r}">`).join('');
+      if (loopDl) loopDl.innerHTML = loops.map(l => `<option value="${l}">`).join('');
 
       updateProgressSummaryDashboard();
     }
@@ -5787,6 +5797,14 @@
       rebuild3DScene();
       setSelection([newEl.id], true);
       scheduleAutoSave();
+      showToast(`Created new ${categoryLabel} "${mark}"`);
+    });
+
+    // Open & Link .JSON + Overwrite .JSON + Embed in .HTML Controls
+    document.getElementById('btnOpenJson').addEventListener('click', openAndLinkJsonFile);
+    document.getElementById('btnOverwriteJson').addEventListener('click', saveOverwriteJsonFile);
+    document.getElementById('btnExportEmbeddedHtml').addEventListener('click', exportStandaloneHtmlWithEmbeddedData);
+
     // Undo, Redo & Fullscreen Controls
     document.getElementById('btnUndo').addEventListener('click', performUndo);
     document.getElementById('btnRedo').addEventListener('click', performRedo);
@@ -6066,11 +6084,11 @@
       rebuild3DScene();
       refreshSelectionUI(false);
       scheduleAutoSave();
-      showToast(`Saved revision for ${el.mark} (${el.revTag})`);
+      showToast(`Saved revision for ${el.mark}`);
     });
 
-    // Clear Inspector Fields to Blank (Zone, Rig ID, Planned Date, Actual Date, Status, Revision Tag, Notes)
-    document.getElementById('btnClearInspectorFields').addEventListener('click', () => {
+    // Clear Inspector Fields to Blank (Zone, Rig ID, Planned Date, Actual Date, Status, Revision Tag, Loop, Notes)
+    function clearInspectorFieldsHandler() {
       if (selectedIds.size > 0) {
         pushUndoSnapshot(`Clear Inspector Fields (${selectedIds.size} item(s))`);
       }
@@ -6139,7 +6157,10 @@
       }
 
       showToast('Cleared inspector fields to blank');
-    });
+    }
+
+    document.getElementById('btnClearInspectorFields').addEventListener('click', clearInspectorFieldsHandler);
+    document.getElementById('btnClearInspectorFieldsBottom').addEventListener('click', clearInspectorFieldsHandler);
 
     // Export CSV
     document.getElementById('btnExportCsv').addEventListener('click', () => {
