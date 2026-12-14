@@ -1062,7 +1062,7 @@
           </span>
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <label class="inline-flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
-              <input id="chkPrintFootings" type="checkbox" checked class="rounded text-indigo-600" />
+              <input id="chkPrintFootings" type="checkbox" class="rounded text-indigo-600" />
               <span>Caps</span>
             </label>
             <label class="inline-flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
@@ -6586,88 +6586,69 @@
       return true;
     }
 
-    function computeConvexHull(points) {
-      if (points.length <= 2) return points;
-      const pts = [...points].sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x));
-      const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-
-      const lower = [];
-      for (const p of pts) {
-        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
-          lower.pop();
-        }
-        lower.push(p);
-      }
-
-      const upper = [];
-      for (let i = pts.length - 1; i >= 0; i--) {
-        const p = pts[i];
-        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
-          upper.pop();
-        }
-        upper.push(p);
-      }
-
-      upper.pop();
-      lower.pop();
-      return lower.concat(upper);
-    }
-
-    function drawExpandedAreaHull(ctx, screenPts, padPx, fillStyle, strokeStyle, labelText) {
+    function drawExpandedAreaHull(ctx, screenPts, padPx, fillStyle, strokeStyle, labelText, labelSide = 'TOP') {
       if (!screenPts || screenPts.length === 0) return;
 
-      const expandedPts = [];
+      // 1. Compute axis-aligned orthogonal (perpendicular) bounding box around all points in the group
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       for (const pt of screenPts) {
-        expandedPts.push({ x: pt.x - padPx, y: pt.y - padPx });
-        expandedPts.push({ x: pt.x + padPx, y: pt.y - padPx });
-        expandedPts.push({ x: pt.x + padPx, y: pt.y + padPx });
-        expandedPts.push({ x: pt.x - padPx, y: pt.y + padPx });
+        if (pt.x < minX) minX = pt.x;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.y > maxY) maxY = pt.y;
       }
 
-      const hull = computeConvexHull(expandedPts);
-      if (hull.length < 3) return;
+      const rx = minX - padPx;
+      const ry = minY - padPx;
+      const rw = Math.max(12, (maxX - minX) + padPx * 2);
+      const rh = Math.max(12, (maxY - minY) + padPx * 2);
 
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(hull[0].x, hull[0].y);
-      for (let i = 1; i < hull.length; i++) {
-        ctx.lineTo(hull[i].x, hull[i].y);
-      }
-      ctx.closePath();
+      // Draw crisp perpendicular rectangular highlight frame
       ctx.fillStyle = fillStyle;
-      ctx.fill();
+      ctx.fillRect(rx, ry, rw, rh);
 
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = 2;
       ctx.setLineDash([7, 4]);
-      ctx.stroke();
+      ctx.strokeRect(rx, ry, rw, rh);
       ctx.setLineDash([]);
 
-      // Draw group callout badge at centroid
-      let sumX = 0, sumY = 0;
-      for (const pt of screenPts) {
-        sumX += pt.x;
-        sumY += pt.y;
-      }
-      const cx = sumX / screenPts.length;
-      const cy = sumY / screenPts.length;
-
+      // 2. Place group callout badge cleanly OUTSIDE the highlight frame with a leader stem
       ctx.font = 'bold 11px Inter, sans-serif';
       const tw = ctx.measureText(labelText).width;
       const bw = tw + 16;
       const bh = 22;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      const stemLen = 10;
+
+      const cx = rx + rw / 2;
+      const bx = cx - bw / 2;
+      const isBottom = labelSide === 'BOTTOM';
+      const by = isBottom ? (ry + rh + stemLen) : (ry - stemLen - bh);
+      const lineStartY = isBottom ? (ry + rh) : ry;
+      const lineEndY = isBottom ? by : (by + bh);
+
+      // Leader connector line from rectangle border to external label badge
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 6);
+      ctx.moveTo(cx, lineStartY);
+      ctx.lineTo(cx, lineEndY);
+      ctx.stroke();
+
+      // External callout pill
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 6);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(labelText, cx, cy);
+      ctx.fillText(labelText, cx, by + bh / 2);
       ctx.restore();
     }
 
@@ -6841,31 +6822,31 @@
       ctx.save();
       ctx.beginPath();
       ctx.rect(framePad + 2, framePad + 2, W - framePad * 2 - 4, drawBottom - framePad);
-      ctx.clip();
-
-      // 1. Draw Area Highlight Polygons (when in Area Highlight Mode: Zone / Rig / Loop)
+      // 1. Draw Rectangular Perpendicular Area Highlight Frames (when in Area Highlight Mode: Zone / Rig / Loop)
       if (isAreaMode && filteredPiles.length > 0) {
-        const padPx = Math.max(16, scale * 1.45);
-        for (const k of groupKeys) {
+        const padPx = Math.max(14, scale * 1.15);
+        groupKeys.forEach((k, idx) => {
           const groupPiles = filteredPiles.filter(p => getGroupKey(p) === k);
           const pts = groupPiles.map(p => {
             const r = rotate2D(p.x, p.y, alignAngleRad);
             return { x: toSX(r.x), y: toSY(r.y) };
           });
           const pal = groupColorMap.get(k);
+          const labelSide = idx % 2 === 0 ? 'TOP' : 'BOTTOM';
           drawExpandedAreaHull(
             ctx,
             pts,
             padPx,
             pal.fill,
             pal.stroke,
-            `${k} (${groupPiles.length} piles)`
+            `${k} (${groupPiles.length} piles)`,
+            labelSide
           );
-        }
+        });
       }
 
-      // 2. Draw Footing & Drop Panel Outlines (subtle architectural linework)
-      const showCaps = document.getElementById('chkPrintFootings')?.checked ?? true;
+      // 2. Footing & Drop Panel Outlines (hidden by default in Printable Layout Plan)
+      const showCaps = document.getElementById('chkPrintFootings')?.checked ?? false;
       if (showCaps) {
         for (const el of allElements) {
           if (el.category !== 'FOOTING' && el.category !== 'DROPPANEL') continue;
