@@ -11,7 +11,6 @@
   <style>
     body {
       font-family: 'Inter', sans-serif;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     ::-webkit-scrollbar {
       width: 7px;
@@ -31,29 +30,6 @@
       display: block;
       width: 100%;
       height: 100%;
-    }
-    #canvas2d,
-    #canvas3d,
-    #viewport3dContainer,
-    #canvasPrintableLayout {
-      touch-action: none;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-    @media (pointer: coarse) {
-      button,
-      select,
-      input[type="text"],
-      input[type="number"],
-      input[type="date"],
-      label[for="ifcFileInput"],
-      label:has(#ifcFileInput) {
-        min-height: 40px;
-      }
-      input[type="checkbox"] {
-        width: 18px;
-        height: 18px;
-      }
     }
     @media print {
       @page {
@@ -427,10 +403,10 @@
     </section>
 
     <!-- Interactive 2D Plan/Elevation & 3D Model Viewports -->
-    <section class="grid grid-cols-1 md:grid-cols-12 gap-4">
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
       <!-- Left: 2D Plan & Elevation View -->
-      <div id="panel2dCard" class="md:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
+      <div id="panel2dCard" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
         <div class="p-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <h2 class="font-bold text-sm text-slate-900">2D Plan & Elevation</h2>
@@ -479,7 +455,7 @@
           </div>
         </div>
 
-        <div id="viewport2dWrapper" class="relative h-[320px] sm:h-[380px] lg:h-[430px] bg-slate-50 overflow-hidden">
+        <div id="viewport2dWrapper" class="relative h-[380px] sm:h-[430px] bg-slate-50 overflow-hidden">
           <canvas id="canvas2d"></canvas>
 
           <!-- Floating Grid Line Quick Rename / Position Popup -->
@@ -528,13 +504,13 @@
             </span>
           </div>
           <div class="text-[11px] text-slate-500">
-            Touch/Mouse: 1-Finger Pan/Select · 2-Finger Pinch Zoom · Drag Grid Bubble · Double-Tap Grid
+            Drag grid bubble to move · Double-click grid to rename · Wheel to Zoom
           </div>
         </div>
       </div>
 
       <!-- Right: 3D Interactive Model -->
-      <div id="panel3dCard" class="md:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
+      <div id="panel3dCard" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
         <div class="p-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <h2 class="font-bold text-sm text-slate-900">3D Free Interactive Model</h2>
@@ -551,11 +527,34 @@
             </div>
           </div>
 
-        <div id="viewport3dContainer" tabindex="0" class="relative h-[320px] sm:h-[380px] lg:h-[430px] bg-slate-900 overflow-hidden select-none focus:outline-none">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="inline-flex items-center gap-1 cursor-pointer text-teal-700 font-medium">
+              <input id="chkShowSpun3d" type="checkbox" checked class="rounded text-teal-600" />
+              <span>Spun</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-sky-700 font-medium">
+              <input id="chkShowSquare3d" type="checkbox" checked class="rounded text-sky-600" />
+              <span>Square</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-indigo-700 font-medium">
+              <input id="chkShowFootings3d" type="checkbox" checked class="rounded text-indigo-600" />
+              <span>Footings</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-amber-700 font-medium">
+              <input id="chkShowDrops3d" type="checkbox" checked class="rounded text-amber-600" />
+              <span>Drop Panels</span>
+            </label>
+            <button id="btnFullscreen3d" type="button" class="ml-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition" title="Toggle Fullscreen for 3D Model">
+              ⛶ Fullscreen
+            </button>
+          </div>
+        </div>
+
+        <div id="viewport3dContainer" tabindex="0" class="relative h-[380px] sm:h-[430px] bg-slate-900 overflow-hidden select-none focus:outline-none">
           <canvas id="canvas3d"></canvas>
           <div id="marquee3dBox" class="hidden absolute pointer-events-none border-2 border-dashed border-rose-500 bg-rose-500/20 z-20"></div>
           <div id="hud3dOverlay" class="absolute top-2.5 left-2.5 right-2.5 z-10 pointer-events-none bg-slate-900/80 text-slate-200 border border-slate-700/80 rounded-xl px-3 py-1.5 text-[11px] backdrop-blur-xs">
-            1-Finger / Left-Drag: 360° Rotate · 2-Finger Pinch/Pan · Tap: Select · Double-Tap: Focus
+            Left-Drag: Free 360° Rotate · Right-Drag / Shift+Drag: Free Pan · Scroll: Zoom to Cursor · Keys: WASD/Arrows
           </div>
 
           <!-- 3D Quick Camera Presets & Focus Controls -->
@@ -1081,28 +1080,6 @@
         </div>
       </div>
 
-      <!-- Manual Zone / Group Highlight Box Editor Toolbar -->
-      <div id="printManualZoneToolbar" class="no-print bg-indigo-50/80 rounded-xl border border-indigo-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-bold text-indigo-950">Manual Box Adjust:</span>
-          <button id="btnPrintToggleBoxEdit" type="button" class="px-2.5 py-1 rounded-lg font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition">
-            Adjust Boxes: ON
-          </button>
-          <span class="text-[11px] text-indigo-800">
-            Click a zone box to select · Drag inside box to move · Drag corner/edge handles to resize · Drag label pill to reposition
-          </span>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-900">
-            <span>Box Pad (m):</span>
-            <input id="printDefaultPadInput" type="number" step="0.1" min="0" max="10" value="0.7" class="w-14 px-1.5 py-0.5 rounded border border-indigo-300 bg-white font-mono text-xs text-right" />
-          </label>
-          <button id="btnPrintResetBoxes" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-indigo-900 border border-indigo-300 font-semibold text-[11px] transition">
-            Reset All Boxes
-          </button>
-        </div>
-      </div>
-
       <!-- Group Summary Badges & Dynamic Count Breakdown -->
       <div id="printGroupSummaryBar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl border border-slate-200 px-3 py-2 text-xs">
         <div id="printGroupBadgesList" class="flex flex-wrap items-center gap-2"></div>
@@ -1110,7 +1087,7 @@
       </div>
 
       <!-- Printable 2D Drawing Sheet Canvas -->
-      <div id="printableCanvasWrapper" class="relative h-[420px] sm:h-[540px] lg:h-[620px] bg-white rounded-xl border-2 border-slate-300 overflow-hidden">
+      <div id="printableCanvasWrapper" class="relative h-[540px] sm:h-[620px] bg-white rounded-xl border-2 border-slate-300 overflow-hidden">
         <canvas id="canvasPrintableLayout"></canvas>
       </div>
     </section>
@@ -1154,14 +1131,6 @@
     let printPanX = 0;
     let printPanY = 0;
     let printDragState = null;
-
-    // Manual Zone / Group Highlight Box Overrides (stored in rotated world meters so they scale & print accurately)
-    let printManualBoxEditEnabled = true;
-    let printSelectedGroupKey = null;
-    let printCustomGroupBounds = {};   // { [mode_groupKey]: { minX, maxX, minY, maxY } }
-    let printCustomLabelOffsets = {};  // { [mode_groupKey]: { dx, dy } } (world meters offset from bottom center)
-    let printInteractiveBoxes = [];    // Screen hitboxes for boxes, 8 resize handles, and label pills
-    let printLatestTransform = null;
 
     let pan2dX = 0;
     let pan2dY = 0;
@@ -1301,10 +1270,10 @@
       fullscreenTarget = nextTarget;
 
       // Reset both panels to normal layout first
-      panel2d.className = 'md:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden';
-      panel3d.className = 'md:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden';
-      wrap2d.className = 'relative h-[320px] sm:h-[380px] lg:h-[430px] bg-slate-50 overflow-hidden';
-      wrap3d.className = 'relative h-[320px] sm:h-[380px] lg:h-[430px] bg-slate-900 overflow-hidden select-none focus:outline-none';
+      panel2d.className = 'lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden';
+      panel3d.className = 'lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden';
+      wrap2d.className = 'relative h-[380px] sm:h-[430px] bg-slate-50 overflow-hidden';
+      wrap3d.className = 'relative h-[380px] sm:h-[430px] bg-slate-900 overflow-hidden select-none focus:outline-none';
       btn2d.textContent = '⛶ Fullscreen';
       btn3d.textContent = '⛶ Fullscreen';
       btn2d.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition';
@@ -1633,427 +1602,427 @@
       const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-    function drawExpandedAreaHull(ctx, rectBox, fillStyle, strokeStyle, labelText, placedBadges = [], options = {}) {
-      const { rx, ry, rw, rh, labelOffsetPx = null, isSelected = false, showHandles = false } = options;
-      const boxX = rx !== undefined ? rx : rectBox.rx;
-      const boxY = ry !== undefined ? ry : rectBox.ry;
-      const boxW = rw !== undefined ? rw : rectBox.rw;
-      const boxH = rh !== undefined ? rh : rectBox.rh;
-
-      ctx.save();
-      // Draw crisp perpendicular rectangular highlight frame
-      ctx.fillStyle = fillStyle;
-      ctx.fillRect(boxX, boxY, boxW, boxH);
-
-      ctx.strokeStyle = isSelected ? '#0f172a' : strokeStyle;
-      ctx.lineWidth = isSelected ? 2.4 : 1.8;
-      ctx.setLineDash(isSelected ? [] : [7, 4]);
-      ctx.strokeRect(boxX, boxY, boxW, boxH);
-      ctx.setLineDash([]);
-
-      // Draw 8 resize handles when box is selected in manual edit mode
-      const handles = [];
-      if (isSelected && showHandles) {
-        const pts = [
-          { id: 'nw', x: boxX, y: boxY },
-          { id: 'n',  x: boxX + boxW / 2, y: boxY },
-          { id: 'ne', x: boxX + boxW, y: boxY },
-          { id: 'e',  x: boxX + boxW, y: boxY + boxH / 2 },
-          { id: 'se', x: boxX + boxW, y: boxY + boxH },
-          { id: 's',  x: boxX + boxW / 2, y: boxY + boxH },
-          { id: 'sw', x: boxX, y: boxY + boxH },
-          { id: 'w',  x: boxX, y: boxY + boxH / 2 }
-        ];
-        const hs = 7;
-        for (const pt of pts) {
-          ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 1.6;
-          ctx.fillRect(pt.x - hs / 2, pt.y - hs / 2, hs, hs);
-          ctx.strokeRect(pt.x - hs / 2, pt.y - hs / 2, hs, hs);
-          handles.push({ id: pt.id, x: pt.x, y: pt.y, size: hs + 6 });
-        }
-      }
-
-      // Place group label directly UNDER the highlighted zone (or at user's dragged position)
-      ctx.font = 'bold 11px Inter, sans-serif';
-      const tw = ctx.measureText(labelText).width;
-      const bw = tw + 16;
-      const bh = 22;
-      const stemLen = 8;
-
-      const cx = boxX + boxW / 2;
-      const bottomY = boxY + boxH;
-
-      let chosen;
-      if (labelOffsetPx) {
-        const bx = cx + labelOffsetPx.dx - bw / 2;
-        const by = bottomY + stemLen + labelOffsetPx.dy;
-        const ax = Math.max(boxX, Math.min(boxX + boxW, bx + bw / 2));
-        const ay = by < boxY ? boxY : (by > bottomY ? bottomY : Math.max(boxY, Math.min(bottomY, by + bh / 2)));
-        const tx = bx + bw / 2;
-        const ty = by < boxY ? by + bh : by;
-        chosen = { bx, by, ax, ay, tx, ty };
-      } else {
-        const candidates = [
-          { bx: cx - bw / 2, by: bottomY + stemLen, ax: cx, ay: bottomY, tx: cx, ty: bottomY + stemLen },
-          { bx: boxX, by: bottomY + stemLen, ax: Math.min(boxX + boxW, boxX + bw / 2), ay: bottomY, tx: Math.min(boxX + boxW, boxX + bw / 2), ty: bottomY + stemLen },
-          { bx: boxX + boxW - bw, by: bottomY + stemLen, ax: Math.max(boxX, boxX + boxW - bw / 2), ay: bottomY, tx: Math.max(boxX, boxX + boxW - bw / 2), ty: bottomY + stemLen },
-          { bx: cx - bw / 2, by: bottomY + stemLen + bh + 5, ax: cx, ay: bottomY, tx: cx, ty: bottomY + stemLen + bh + 5 }
-        ];
-
-        const overlapsExisting = (cand) => {
-          const pad = 4;
-          return placedBadges.some(b =>
-            cand.bx - pad < b.bx + b.bw &&
-            cand.bx + bw + pad > b.bx &&
-            cand.by - pad < b.by + b.bh &&
-            cand.by + bh + pad > b.by
-          );
-        };
-
-        chosen = candidates.find(c => !overlapsExisting(c));
-        if (!chosen) {
-          chosen = { ...candidates[0] };
-          let safety = 0;
-          while (overlapsExisting(chosen) && safety < 14) {
-            chosen.by += (bh + 5);
-            chosen.ty = chosen.by;
-            safety++;
-          }
-        }
-      }
-
-      placedBadges.push({ bx: chosen.bx, by: chosen.by, bw, bh });
-
-      // Leader connector line from border of highlight frame to external label badge
-      ctx.strokeStyle = isSelected ? '#0f172a' : strokeStyle;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(chosen.ax, chosen.ay);
-      ctx.lineTo(chosen.tx, chosen.ty);
-      ctx.stroke();
-
-      // External callout pill underneath zone
-      ctx.fillStyle = isSelected ? '#fefce8' : 'rgba(255, 255, 255, 0.96)';
-      ctx.strokeStyle = isSelected ? '#0f172a' : strokeStyle;
-      ctx.lineWidth = isSelected ? 2.0 : 1.6;
-      ctx.beginPath();
-      ctx.roundRect(chosen.bx, chosen.by, bw, bh, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#0f172a';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(labelText, chosen.bx + bw / 2, chosen.by + bh / 2);
-      ctx.restore();
-
-      return {
-        boxRect: { x: boxX, y: boxY, w: boxW, h: boxH },
-        badgeRect: { x: chosen.bx, y: chosen.by, w: bw, h: bh },
-        handles
-      };
+      a.href = url;
+      a.download = `BIM_IFC_Embedded_${new Date().toISOString().slice(0, 10)}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported standalone .HTML with ${allElements.length} elements permanently embedded!`);
     }
 
-    function renderPrintableLayout(targetCanvas = null, customW = null, customH = null) {
-      const canvas = targetCanvas || document.getElementById('canvasPrintableLayout');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-
-      let W = customW;
-      let H = customH;
-      if (!W || !H) {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = Math.max(300, rect.width);
-        H = Math.max(300, rect.height);
-        canvas.width = Math.floor(W * dpr);
-        canvas.height = Math.floor(H * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function updateLinkedJsonBadge() {
+      const badge = document.getElementById('linkedJsonBadge');
+      if (!badge) return;
+      if (linkedJsonFileName) {
+        badge.textContent = linkedJsonFileHandle
+          ? `Linked JSON (Direct Overwrite): ${linkedJsonFileName}`
+          : `JSON File: ${linkedJsonFileName}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
       }
+    }
 
-      // White architectural sheet background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, W, H);
-
-      // Outer CAD border frame
-      const framePad = 14;
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(framePad, framePad, W - framePad * 2, H - framePad * 2);
-
-      // Filter piles by Pile Type (ALL / SPUN / SQUARE)
-      const allPiles = allElements.filter(e => e.category === 'PILE');
-      const filteredPiles = allPiles.filter(p => {
-        if (printPileTypeFilter === 'SPUN') return p.subType !== 'Square Pile';
-        if (printPileTypeFilter === 'SQUARE') return p.subType === 'Square Pile';
-        return true;
-      });
-
-      const spunCount = filteredPiles.filter(p => p.subType !== 'Square Pile').length;
-      const squareCount = filteredPiles.filter(p => p.subType === 'Square Pile').length;
-
-      // Build group definitions for Area Highlighting & Summary Badges
-      const isAreaMode = printHighlightMode.startsWith('AREA_');
-      const getGroupKey = (p) => {
-        if (printHighlightMode === 'AREA_ZONE') return (p.zone || '').trim() || 'Unassigned Zone';
-        if (printHighlightMode === 'AREA_RIG') return (p.rig || '').trim() || 'Unassigned Rig';
-        if (printHighlightMode === 'AREA_LOOP') return (p.loop || '').trim() || 'Unassigned Loop';
-        if (printHighlightMode === 'TYPE') return p.subType === 'Square Pile' ? 'Square Pile (BKK)' : 'Spun Pile (BPI)';
-        if (printHighlightMode === 'SCHEDULE') return getScheduleAnalysis(p).state;
-        const isDriven = p.status === 'Completed' || Boolean((p.actualDate || '').trim());
-        return isDriven ? 'Driven' : 'Not Driven';
-      };
-
-      const groupKeys = [...new Set(filteredPiles.map(getGroupKey))].sort((a, b) =>
-        a.localeCompare(b, undefined, { numeric: true })
-      );
-      const groupColorMap = new Map();
-      groupKeys.forEach((k, idx) => {
-        groupColorMap.set(k, PRINT_AREA_PALETTE[idx % PRINT_AREA_PALETTE.length]);
-      });
-
-      // Update Summary Badges Bar in UI
-      if (!targetCanvas) {
-        const badgesBox = document.getElementById('printGroupBadgesList');
-        const totalBadge = document.getElementById('printTotalCountsBadge');
-        if (badgesBox && totalBadge) {
-          if (filteredPiles.length === 0) {
-            badgesBox.innerHTML = `<span class="text-slate-400 italic">No piles match the selected filter.</span>`;
-            totalBadge.textContent = 'Total: 0 piles';
-          } else if (printHighlightMode === 'PROGRESS') {
-            const periodPiles = filteredPiles.filter(isPileInSelectedPrintPeriod);
-            const drivenCnt = periodPiles.filter(p => p.status === 'Completed' || Boolean((p.actualDate || '').trim())).length;
-            const notDrivenCnt = periodPiles.length - drivenCnt;
-            badgesBox.innerHTML = `
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-emerald-50 text-emerald-800 border-emerald-300 font-semibold">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Driven: <strong>${drivenCnt}</strong>
-              </span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-slate-100 text-slate-700 border-slate-300 font-semibold">
-                <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> Not Driven: <strong>${notDrivenCnt}</strong>
-              </span>
-              ${printIntervalType !== 'ALL' && printSelectedPeriod !== 'ALL'
-                ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-800 border-amber-300 font-semibold">
-                    Filtered Period Piles: <strong>${periodPiles.length}</strong> / ${filteredPiles.length}
-                  </span>`
-                : ''}
-            `;
-            totalBadge.textContent = `Visible: ${filteredPiles.length} piles (${spunCount} Spun · ${squareCount} Square)`;
-          } else if (printHighlightMode === 'SCHEDULE') {
-            const periodPiles = filteredPiles.filter(isPileInSelectedPrintPeriod);
-            const delCnt = periodPiles.filter(p => getScheduleAnalysis(p).state === 'DELAYED').length;
-            const planCnt = periodPiles.filter(p => getScheduleAnalysis(p).state === 'ON_PLAN').length;
-            const aheadCnt = periodPiles.filter(p => getScheduleAnalysis(p).state === 'AHEAD').length;
-            badgesBox.innerHTML = `
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-emerald-50 text-emerald-800 border-emerald-300 font-semibold">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> On Plan: <strong>${planCnt}</strong>
-              </span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-rose-50 text-rose-800 border-rose-300 font-semibold">
-                <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Delayed: <strong>${delCnt}</strong>
-              </span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-blue-50 text-blue-800 border-blue-300 font-semibold">
-                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Ahead: <strong>${aheadCnt}</strong>
-              </span>
-            `;
-            totalBadge.textContent = `Visible: ${filteredPiles.length} piles (${spunCount} Spun · ${squareCount} Square)`;
-          } else {
-            badgesBox.innerHTML = groupKeys.map(k => {
-              const sub = filteredPiles.filter(p => getGroupKey(p) === k);
-              const sSpun = sub.filter(p => p.subType !== 'Square Pile').length;
-              const sSq = sub.filter(p => p.subType === 'Square Pile').length;
-              const pal = groupColorMap.get(k);
-              const subDetail = printPileTypeFilter === 'ALL' && sSpun > 0 && sSq > 0
-                ? ` <span class="opacity-75 font-normal">(${sSpun} Spun / ${sSq} Sq)</span>`
-                : '';
-              const isSelBadge = isAreaMode && printSelectedGroupKey === k;
-              return `
-                <button type="button" data-select-print-group="${k.replace(/"/g, '&quot;')}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold transition ${pal.badgeBg} ${isSelBadge ? 'ring-2 ring-slate-900' : 'hover:opacity-90'}" title="Click to select this zone highlight box for manual adjustment">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background:${pal.dot}"></span>
-                  ${k}: <strong>${sub.length}</strong>${subDetail}
-                </button>
-              `;
-            }).join('');
-            totalBadge.textContent = `Total: ${filteredPiles.length} piles (${spunCount} Spun · ${squareCount} Square)`;
-
-            badgesBox.querySelectorAll('[data-select-print-group]').forEach(btn => {
-              btn.addEventListener('click', () => {
-                if (!isAreaMode) return;
-                const gk = btn.getAttribute('data-select-print-group');
-                printSelectedGroupKey = printSelectedGroupKey === gk ? null : gk;
-                renderPrintableLayout();
-              });
-            });
+    async function openAndLinkJsonFile() {
+      if (window.showOpenFilePicker) {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            multiple: false,
+            types: [{
+              description: 'BIM Project JSON File',
+              accept: { 'application/json': ['.json'] }
+            }]
+          });
+          if (!handle) return;
+          const file = await handle.getFile();
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!data || !Array.isArray(data.elements) || data.elements.length === 0) {
+            showToast('Invalid project .JSON file.');
+            return;
           }
-        }
-      }
+          linkedJsonFileHandle = handle;
+          linkedJsonFileName = file.name;
+          updateLinkedJsonBadge();
 
-      if (allElements.length === 0) return;
-
-      // Compute world bounds for drawing area (leaving space at bottom for Title Block & Legend)
-      const titleBlockH = 68;
-      const drawTop = framePad + 12;
-      const drawBottom = H - framePad - titleBlockH - 8;
-      const drawLeft = framePad + 16;
-      const drawRight = W - framePad - 16;
-      const drawW = Math.max(100, drawRight - drawLeft);
-      const drawH = Math.max(100, drawBottom - drawTop);
-
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const el of allElements) {
-        const r = rotate2D(el.x, el.y, alignAngleRad);
-        const pad = Math.max(el.width || 1, el.depth || 1) * 0.65;
-        minX = Math.min(minX, r.x - pad);
-        maxX = Math.max(maxX, r.x + pad);
-        minY = Math.min(minY, r.y - pad);
-        maxY = Math.max(maxY, r.y + pad);
-      }
-
-      const showPrintGrids = document.getElementById('chkPrintGrids')?.checked ?? true;
-      if (showPrintGrids) {
-        for (const g of gridLines) {
-          if (g.axis === 'V') {
-            minX = Math.min(minX, g.pos - 1.5);
-            maxX = Math.max(maxX, g.pos + 1.5);
-          } else {
-            minY = Math.min(minY, g.pos - 1.5);
-            maxY = Math.max(maxY, g.pos + 1.5);
-          }
-        }
-      }
-
-      const spanX = Math.max(1, maxX - minX);
-      const spanY = Math.max(1, maxY - minY);
-      const margin = 38;
-      const baseScale = Math.min((drawW - margin * 2) / spanX, (drawH - margin * 2) / spanY);
-      const scale = baseScale * printZoom;
-      const centerX = (minX + maxX) / 2;
-      const centerY = (minY + maxY) / 2;
-
-      const toSX = (wx) => drawLeft + drawW / 2 + printPanX + (wx - centerX) * scale;
-      const toSY = (wy) => drawTop + drawH / 2 + printPanY - (wy - centerY) * scale;
-      const toWX = (sx) => centerX + (sx - drawLeft - drawW / 2 - printPanX) / scale;
-      const toWY = (sy) => centerY - (sy - drawTop - drawH / 2 - printPanY) / scale;
-
-      if (!targetCanvas) {
-        printLatestTransform = { scale, toSX, toSY, toWX, toWY };
-        printInteractiveBoxes = [];
-      }
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(framePad + 2, framePad + 2, W - framePad * 2 - 4, drawBottom - framePad);
-      ctx.clip();
-
-      // 1. Draw Rectangular Area Highlight Frames (Auto or Manual Custom Bounds) with Labels Underneath
-      if (isAreaMode && filteredPiles.length > 0) {
-        const defaultPadM = Math.max(0, parseFloat(document.getElementById('printDefaultPadInput')?.value) || 0.7);
-        const placedBadges = [];
-
-        const rawGroupRects = groupKeys.map((k) => {
-          const storageKey = `${printHighlightMode}::${k}`;
-          const groupPiles = filteredPiles.filter(p => getGroupKey(p) === k);
-          const customWorld = printCustomGroupBounds[storageKey];
-
-          if (customWorld) {
-            const rx = toSX(customWorld.minX);
-            const ry = toSY(customWorld.maxY);
-            const rw = Math.max(12, toSX(customWorld.maxX) - rx);
-            const rh = Math.max(12, toSY(customWorld.minY) - ry);
-            return {
-              key: k,
-              storageKey,
-              count: groupPiles.length,
-              isCustom: true,
-              worldBounds: customWorld,
-              minX: rx,
-              maxX: rx + rw,
-              minY: ry,
-              maxY: ry + rh,
-              rx,
-              ry,
-              rw,
-              rh
-            };
-          }
-
-          let wMinX = Infinity, wMaxX = -Infinity, wMinY = Infinity, wMaxY = -Infinity;
-          for (const p of groupPiles) {
-            const r = rotate2D(p.x, p.y, alignAngleRad);
-            const halfW = Math.max(0.25, (p.width || 0.5) / 2);
-            wMinX = Math.min(wMinX, r.x - halfW);
-            wMaxX = Math.max(wMaxX, r.x + halfW);
-            wMinY = Math.min(wMinY, r.y - halfW);
-            wMaxY = Math.max(wMaxY, r.y + halfW);
-          }
-          const worldBounds = {
-            minX: wMinX - defaultPadM,
-            maxX: wMaxX + defaultPadM,
-            minY: wMinY - defaultPadM,
-            maxY: wMaxY + defaultPadM
-          };
-
-          const rx = toSX(worldBounds.minX);
-          const ry = toSY(worldBounds.maxY);
-          const rw = Math.max(10, toSX(worldBounds.maxX) - rx);
-          const rh = Math.max(10, toSY(worldBounds.minY) - ry);
-
-          return {
-            key: k,
-            storageKey,
-            count: groupPiles.length,
-            isCustom: false,
-            worldBounds,
-            minX: rx,
-            maxX: rx + rw,
-            minY: ry,
-            maxY: ry + rh,
-            rx,
-            ry,
-            rw,
-            rh
-          };
-        });
-
-        rawGroupRects.forEach((box) => {
-          const pal = groupColorMap.get(box.key);
-          const customLbl = printCustomLabelOffsets[box.storageKey];
-          const labelOffsetPx = customLbl
-            ? { dx: customLbl.dx * scale, dy: -customLbl.dy * scale }
-            : null;
-          const isSelected = !targetCanvas && printManualBoxEditEnabled && printSelectedGroupKey === box.key;
-
-          const renderedMeta = drawExpandedAreaHull(
-            ctx,
-            box,
-            pal.fill,
-            pal.stroke,
-            `${box.key} (${box.count} piles)`,
-            placedBadges,
+          applyRestoredProjectPayload(
             {
-              rx: box.rx,
-              ry: box.ry,
-              rw: box.rw,
-              rh: box.rh,
-              labelOffsetPx,
-              isSelected,
-              showHandles: !targetCanvas && printManualBoxEditEnabled
-            }
+              ...data,
+              isCustomLoadedModel: true,
+              activeModelLabelText: data.activeModelLabelText || `Project: ${file.name}`
+            },
+            `Opened & linked ${file.name} — click "Save Overwrite .JSON" anytime to overwrite in-place`
           );
+          scheduleAutoSave();
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          console.warn('showOpenFilePicker fallback to input:', err);
+        }
+      }
+      document.getElementById('projectJsonInput').click();
+    }
 
-          if (!targetCanvas) {
-            printInteractiveBoxes.push({
-              key: box.key,
-              storageKey: box.storageKey,
-              worldBounds: {
-                minX: toWX(renderedMeta.boxRect.x),
-                maxX: toWX(renderedMeta.boxRect.x + renderedMeta.boxRect.w),
-                minY: toWY(renderedMeta.boxRect.y + renderedMeta.boxRect.h),
-                maxY: toWY(renderedMeta.boxRect.y)
-              },
-              ...renderedMeta
-            });
+    async function saveOverwriteJsonFile() {
+      const payload = buildProjectPayload();
+      const jsonStr = JSON.stringify(payload, null, 2);
+
+      // 1. Direct overwrite on already-linked FileSystemFileHandle
+      if (linkedJsonFileHandle) {
+        try {
+          if (linkedJsonFileHandle.requestPermission) {
+            const perm = await linkedJsonFileHandle.requestPermission({ mode: 'readwrite' });
+            if (perm !== 'granted') {
+              showToast('Write permission denied for linked .JSON file.');
+              return;
+            }
           }
+          const writable = await linkedJsonFileHandle.createWritable();
+          await writable.write(jsonStr);
+          await writable.close();
+          showToast(`Overwrote "${linkedJsonFileName}" directly (${allElements.length} elements)!`);
+          return;
+        } catch (err) {
+          console.warn('Direct handle overwrite failed, prompting picker:', err);
+        }
+      }
+
+      // 2. Prompt user to pick existing .JSON file to overwrite (and link handle for next saves)
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: linkedJsonFileName || 'Project_Piling_2.json',
+            types: [{
+              description: 'BIM Project JSON File',
+              accept: { 'application/json': ['.json'] }
+            }]
+          });
+          if (handle) {
+            const writable = await handle.createWritable();
+            await writable.write(jsonStr);
+            await writable.close();
+            linkedJsonFileHandle = handle;
+            linkedJsonFileName = handle.name || linkedJsonFileName || 'Project_Piling_2.json';
+            updateLinkedJsonBadge();
+            showToast(`Saved & linked "${linkedJsonFileName}" — future saves will overwrite directly!`);
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          console.warn('showSaveFilePicker fallback to download:', err);
+        }
+      }
+
+      // 3. Fallback download using the exact same linked filename
+      const downloadName = linkedJsonFileName || 'Project_Piling_2.json';
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = downloadName;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported "${downloadName}" (${allElements.length} elements)`);
+    }
+
+    function applyRestoredProjectPayload(payload, toastMessage) {
+      allElements = (payload.elements || []).map(normalizeElementScheduleFields);
+      isCustomLoadedModel = Boolean(payload.isCustomLoadedModel);
+      activeModelLabelText = payload.activeModelLabelText || 'Active Model: Project Piling 2.ifc (Embedded)';
+      alignAngleRad = typeof payload.alignAngleRad === 'number'
+        ? payload.alignAngleRad
+        : computeOrthogonalGridAngle(allElements);
+      footingOffsetRad = typeof payload.footingOffsetRad === 'number' ? payload.footingOffsetRad : 0;
+      showGrids = typeof payload.showGrids === 'boolean' ? payload.showGrids : true;
+      snapGridsToPiles = typeof payload.snapGridsToPiles === 'boolean' ? payload.snapGridsToPiles : true;
+      gridLines = Array.isArray(payload.gridLines) && payload.gridLines.length > 0
+        ? payload.gridLines
+        : autoDetectGridLines();
+
+      pan2dX = 0;
+      pan2dY = 0;
+      zoom2d = 1.0;
+
+      document.getElementById('gridAngleInput').value = ((alignAngleRad * 180) / Math.PI).toFixed(1);
+      document.getElementById('activeModelLabel').textContent = activeModelLabelText;
+
+      const btnGrids = document.getElementById('btnToggleGrids');
+      btnGrids.textContent = showGrids ? 'Grids: ON' : 'Grids: OFF';
+      btnGrids.className = showGrids
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-500 transition'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
+
+      const btnSnap = document.getElementById('btnToggleGridSnap');
+      btnSnap.textContent = snapGridsToPiles ? 'Snap Pile: ON' : 'Snap Pile: OFF';
+      btnSnap.className = snapGridsToPiles
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-700 text-emerald-100 hover:bg-emerald-600 transition'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
+
+      renderGridChips();
+      refreshKPIsAndZones();
+      rebuild3DScene();
+      rebuild3DGrids();
+      render2DCanvas();
+
+      if (allElements.length > 0) {
+        setSelection([allElements[0].id], false);
+      } else {
+        setSelection([], false);
+      }
+
+      if (toastMessage) showToast(toastMessage);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3400);
+    }
+
+    // =========================================================================
+    // 2. CLASSIFICATION: DROPPANEL vs SPUN PILE vs SQUARE PILE vs FOOTING
+    // =========================================================================
+    function classifyElement(ifcClass, rawText, props = {}) {
+      const propValuesStr = Object.entries(props)
+        .map(([k, v]) => `${k}:${v}`)
+        .join(' ');
+      const fullText = `${rawText} ${propValuesStr}`.toLowerCase();
+
+      const dropPanelKeywords = [
+        'drop panel',
+        'droppanel',
+        'drop_panel',
+        'drop-panel',
+        'fdrop',
+        'drop square',
+        'แป้นหัวเสา'
+      ];
+      const hasDropPanelKeyword =
+        dropPanelKeywords.some(kw => fullText.includes(kw)) ||
+        /\b(dp[\s\-_]?\d*|drop)\b/i.test(fullText);
+
+      if (hasDropPanelKeyword) {
+        return {
+          category: 'DROPPANEL',
+          categoryLabel: 'Drop Panel',
+          subType: 'Drop Panel'
+        };
+      }
+
+      if (fullText.includes('toc_pile_spun_rc-r1') || fullText.includes('toc_pile_spun')) {
+        return {
+          category: 'PILE',
+          categoryLabel: 'Spun Pile',
+          subType: 'Spun Pile'
+        };
+      }
+      if (fullText.includes('toc_pile_square_rc-r0') || fullText.includes('toc_pile_square')) {
+        return {
+          category: 'PILE',
+          categoryLabel: 'Square Pile',
+          subType: 'Square Pile'
+        };
+      }
+
+      const textWithoutPileCap = fullText.replace(/pile[\s\-_]*cap/gi, ' ');
+      const pileKeywords = [
+        'spun pile',
+        'square pile',
+        'bored pile',
+        'micro pile',
+        'micropile',
+        'i-pile',
+        'driven pile',
+        'pile_spun',
+        'pile_square',
+        'spun',
+        'เสาเข็ม',
+        'สปัน',
+        'เข็มเจาะ',
+        'เข็มตอก',
+        'เข็ม'
+      ];
+
+      const hasExplicitPileKeyword = pileKeywords.some(kw => textWithoutPileCap.includes(kw));
+      const hasWordPile =
+        /\bpile\b/i.test(textWithoutPileCap) ||
+        /_pile_|_pile\b|\bpile_/i.test(textWithoutPileCap);
+      const hasSquarePile =
+        /\bsquare\b/i.test(textWithoutPileCap) &&
+        !/\b(square[\s\-_]*(footing|pad|cap|drop|column))\b/i.test(textWithoutPileCap);
+
+      if (ifcClass === 'IFCPILE' || hasExplicitPileKeyword || hasWordPile || hasSquarePile) {
+        let subType = 'Spun Pile';
+        if (fullText.includes('square') || fullText.includes('เหลี่ยม')) {
+          subType = 'Square Pile';
+        } else if (fullText.includes('spun') || fullText.includes('สปัน')) {
+          subType = 'Spun Pile';
+        } else if (fullText.includes('bored') || fullText.includes('เจาะ')) {
+          subType = 'Bored Pile';
+        } else if (fullText.includes('micro')) {
+          subType = 'Micro Pile';
+        }
+        return {
+          category: 'PILE',
+          categoryLabel: subType,
+          subType
+        };
+      }
+
+      const footingKeywords = [
+        'footing',
+        'pile cap',
+        'pilecap',
+        'pile_cap',
+        'pad footing',
+        'strip footing',
+        'mat foundation',
+        'raft',
+        'pedestal',
+        'ฐานราก'
+      ];
+      const hasExplicitFootingKeyword = footingKeywords.some(kw => fullText.includes(kw));
+      const hasFootingCode = /(?:^|[:_\s\-])(f\d+[a-z]?)(?:$|[:_\s\-×x])/i.test(fullText);
+
+      if (
+        ifcClass === 'IFCFOOTING' ||
+        ifcClass === 'IFCSLAB' ||
+        hasExplicitFootingKeyword ||
+        hasFootingCode
+      ) {
+        return {
+          category: 'FOOTING',
+          categoryLabel: 'Footing',
+          subType: 'Footing / Pile Cap'
+        };
+      }
+
+      return null;
+    }
+
+    // =========================================================================
+    // 3. IFC STEP PARSER (UTF-16BE DECODING + FULL 4x4 MATRIX CHAIN)
+    // =========================================================================
+    function decodeIfcString(str) {
+      if (!str) return '';
+      let out = str.replace(/\\X2\\([0-9A-Fa-f]+)\\X0\\/g, (_, hex) => {
+        let decoded = '';
+        for (let i = 0; i < hex.length; i += 4) {
+          const code = parseInt(hex.slice(i, i + 4), 16);
+          if (!Number.isNaN(code)) decoded += String.fromCharCode(code);
+        }
+        return decoded;
+      });
+      out = out.replace(/\\X\\([0-9A-Fa-f]{2})/g, (_, hex) => {
+        const code = parseInt(hex, 16);
+        return Number.isNaN(code) ? '' : String.fromCharCode(code);
+      });
+      return out.replace(/''/g, "'").trim();
+    }
+
+    function splitStepArgs(rawArgs) {
+      const args = [];
+      let cur = '';
+      let depth = 0;
+      let inStr = false;
+      for (let i = 0; i < rawArgs.length; i++) {
+        const ch = rawArgs[i];
+        if (ch === "'" && rawArgs[i + 1] === "'") {
+          cur += "''";
+          i++;
+          continue;
+        }
+        if (ch === "'") {
+          inStr = !inStr;
+          cur += ch;
+          continue;
+        }
+        if (!inStr) {
+          if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          else if (ch === ',' && depth === 0) {
+            args.push(cur.trim());
+            cur = '';
+            continue;
+          }
+        }
+        cur += ch;
+      }
+      if (cur.trim().length > 0) args.push(cur.trim());
+      return args;
+    }
+
+    function parseRef(token) {
+      if (!token) return null;
+      const m = token.trim().match(/^#(\d+)$/);
+      return m ? Number(m[1]) : null;
+    }
+
+    function parseRefList(token) {
+      if (!token) return [];
+      return [...token.matchAll(/#(\d+)/g)].map(m => Number(m[1]));
+    }
+
+    function unquote(token) {
+      if (!token || token === '$') return '';
+      const m = token.trim().match(/^'(.*)'$/s);
+      return m ? decodeIfcString(m[1]) : decodeIfcString(token);
+    }
+
+    function mat4Identity() {
+      return [
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+      ];
+    }
+
+    function mat4Multiply(a, b) {
+      const out = new Array(16).fill(0);
+      for (let col = 0; col < 4; col++) {
+        for (let row = 0; row < 4; row++) {
+          let sum = 0;
+          for (let k = 0; k < 4; k++) {
+            sum += a[k * 4 + row] * b[col * 4 + k];
+          }
+          out[col * 4 + row] = sum;
+        }
+      }
+      return out;
+    }
+
+    function vec3Normalize(v) {
+      const len = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / len, v[1] / len, v[2] / len];
+    }
+
+    function vec3Cross(a, b) {
+      return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+      ];
+    }
+
+    function vec3Dot(a, b) {
+      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
+
+    function parseIfcFile(ifcText) {
+      const entities = new Map();
+      const stmtRegex = /#(\d+)\s*=\s*([A-Z0-9_]+)\s*\(([\s\S]*?)\)\s*;/g;
+      let m;
+      while ((m = stmtRegex.exec(ifcText)) !== null) {
+        entities.set(Number(m[1]), {
+          id: Number(m[1]),
+          type: m[2].toUpperCase(),
+          raw: m[3]
         });
       }
 
@@ -2215,209 +2184,208 @@
 
           if (ent.type === 'IFCPRODUCTDEFINITIONSHAPE') {
             const args = splitStepArgs(ent.raw);
-    // Interactive Pan, Zoom & Manual Zone Box Drag/Resize on Printable 2D Layout Canvas
-    const canvasPrintable = document.getElementById('canvasPrintableLayout');
-    function getCursorForHandle(handleId) {
-      if (handleId === 'nw' || handleId === 'se') return 'nwse-resize';
-      if (handleId === 'ne' || handleId === 'sw') return 'nesw-resize';
-      if (handleId === 'n' || handleId === 's') return 'ns-resize';
-      if (handleId === 'e' || handleId === 'w') return 'ew-resize';
-      return 'move';
-    }
+            for (const rId of parseRefList(args[2])) walkRep(rId, currentMat, visited);
+          } else if (ent.type === 'IFCSHAPEREPRESENTATION') {
+            const args = splitStepArgs(ent.raw);
+            for (const itemId of parseRefList(args[3])) walkRep(itemId, currentMat, visited);
+          } else if (ent.type === 'IFCMAPPEDITEM') {
+            const args = splitStepArgs(ent.raw);
+            const srcId = parseRef(args[0]);
+            const targetOpId = parseRef(args[1]);
+            const targetMat = getCartesianTransformOperator3DMatrix(targetOpId);
+            const srcEnt = entities.get(srcId);
+            if (srcEnt && srcEnt.type === 'IFCREPRESENTATIONMAP') {
+              const sArgs = splitStepArgs(srcEnt.raw);
+              const originMat = getAxis2Placement3DMatrix(parseRef(sArgs[0]));
+              const nextMat = mat4Multiply(mat4Multiply(currentMat, targetMat), originMat);
+              walkRep(parseRef(sArgs[1]), nextMat, visited);
+            }
+          } else if (ent.type === 'IFCEXTRUDEDAREASOLID') {
+            const args = splitStepArgs(ent.raw);
+            const profId = parseRef(args[0]);
+            const posMat = getAxis2Placement3DMatrix(parseRef(args[1]));
+            const extDir = getDirection(parseRef(args[2]), [0, 0, 1]);
+            const extDepth = parseFloat(args[3]) || 0;
 
-    function hitTestPrintableBoxes(mx, my) {
-      if (!printHighlightMode.startsWith('AREA_') || !printManualBoxEditEnabled) return null;
-      // 1. Check resize handles of currently selected box first
-      for (const item of printInteractiveBoxes) {
-        if (item.key !== printSelectedGroupKey) continue;
-        for (const h of item.handles) {
-          if (Math.abs(mx - h.x) <= h.size / 2 && Math.abs(my - h.y) <= h.size / 2) {
-            return { type: 'RESIZE_BOX', handle: h.id, item };
-          }
-        }
-      }
-      // 2. Check label pills (topmost first)
-      for (let i = printInteractiveBoxes.length - 1; i >= 0; i--) {
-        const item = printInteractiveBoxes[i];
-        const b = item.badgeRect;
-        if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
-          return { type: 'MOVE_LABEL', item };
-        }
-      }
-      // 3. Check zone highlight boxes (prefer smallest box if nested)
-      const matchingBoxes = printInteractiveBoxes.filter(item => {
-        const r = item.boxRect;
-        return mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h;
-      });
-      if (matchingBoxes.length > 0) {
-        matchingBoxes.sort((a, b) => (a.boxRect.w * a.boxRect.h) - (b.boxRect.w * b.boxRect.h));
-        return { type: 'MOVE_BOX', item: matchingBoxes[0] };
-      }
-      return null;
-    }
+            const solidMat = mat4Multiply(currentMat, posMat);
+            const halfD = extDepth * 0.5;
+            const lx = extDir[0] * halfD;
+            const ly = extDir[1] * halfD;
+            const lz = extDir[2] * halfD;
 
-    if (canvasPrintable) {
-      canvasPrintable.style.cursor = 'grab';
-      canvasPrintable.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        const rect = canvasPrintable.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
+            solidCenter = [
+              solidMat[0] * lx + solidMat[4] * ly + solidMat[8] * lz + solidMat[12],
+              solidMat[1] * lx + solidMat[5] * ly + solidMat[9] * lz + solidMat[13],
+              solidMat[2] * lx + solidMat[6] * ly + solidMat[10] * lz + solidMat[14]
+            ];
 
-        const hit = hitTestPrintableBoxes(mx, my);
-        if (hit && printLatestTransform) {
-          printSelectedGroupKey = hit.item.key;
-          const curLabelOff = printCustomLabelOffsets[hit.item.storageKey] || {
-            dx: ((hit.item.badgeRect.x + hit.item.badgeRect.w / 2) - (hit.item.boxRect.x + hit.item.boxRect.w / 2)) / printLatestTransform.scale,
-            dy: -((hit.item.badgeRect.y) - (hit.item.boxRect.y + hit.item.boxRect.h + 8)) / printLatestTransform.scale
-          };
-          printDragState = {
-            mode: hit.type,
-            handle: hit.handle || null,
-            storageKey: hit.item.storageKey,
-            groupKey: hit.item.key,
-            startX: mx,
-            startY: my,
-            origBounds: { ...hit.item.worldBounds },
-            origLabelOff: { ...curLabelOff }
-          };
-          canvasPrintable.style.cursor = hit.type === 'RESIZE_BOX' ? getCursorForHandle(hit.handle) : 'move';
-          renderPrintableLayout();
-          return;
-        }
+            height = Math.max(height, extDepth * unitScale);
 
-        if (printSelectedGroupKey !== null) {
-          printSelectedGroupKey = null;
-          renderPrintableLayout();
-        }
+            const profEnt = entities.get(profId);
+            if (profEnt) {
+              const pArgs = splitStepArgs(profEnt.raw);
+              const profPosMat = pArgs[2] && pArgs[2] !== '$'
+                ? getAxis2Placement3DMatrix(parseRef(pArgs[2]))
+                : mat4Identity();
+              const finalProfMat = mat4Multiply(solidMat, profPosMat);
+              yawRad = Math.atan2(finalProfMat[1], finalProfMat[0]);
 
-        printDragState = {
-          mode: 'PAN',
-          startX: e.clientX,
-          startY: e.clientY,
-          origPanX: printPanX,
-          origPanY: printPanY
-        };
-        canvasPrintable.style.cursor = 'grabbing';
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        const rect = canvasPrintable.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-
-        if (!printDragState) {
-          if (mx >= 0 && mx <= rect.width && my >= 0 && my <= rect.height) {
-            const hover = hitTestPrintableBoxes(mx, my);
-            if (hover) {
-              canvasPrintable.style.cursor = hover.type === 'RESIZE_BOX'
-                ? getCursorForHandle(hover.handle)
-                : 'move';
-            } else {
-              canvasPrintable.style.cursor = 'grab';
+              if (profEnt.type === 'IFCCIRCLEPROFILEDEF' || profEnt.type === 'IFCCIRCLEHOLLOWPROFILEDEF') {
+                const rad = parseFloat(pArgs[3]) || 0;
+                isCircular = true;
+                width = Math.max(width, rad * 2 * unitScale);
+                depth = width;
+              } else if (profEnt.type === 'IFCRECTANGLEPROFILEDEF' || profEnt.type === 'IFCRECTANGLEHOLLOWPROFILEDEF') {
+                const xDim = parseFloat(pArgs[3]) || 0;
+                const yDim = parseFloat(pArgs[4]) || 0;
+                width = Math.max(width, xDim * unitScale);
+                depth = Math.max(depth, yDim * unitScale);
+              }
             }
           }
-          return;
         }
 
-        if (printDragState.mode === 'MOVE_BOX' && printLatestTransform) {
-          const dWx = (mx - printDragState.startX) / printLatestTransform.scale;
-          const dWy = -(my - printDragState.startY) / printLatestTransform.scale;
-          const ob = printDragState.origBounds;
-          printCustomGroupBounds[printDragState.storageKey] = {
-            minX: ob.minX + dWx,
-            maxX: ob.maxX + dWx,
-            minY: ob.minY + dWy,
-            maxY: ob.maxY + dWy
-          };
-          renderPrintableLayout();
-          return;
-        }
-
-        if (printDragState.mode === 'RESIZE_BOX' && printLatestTransform) {
-          const dWx = (mx - printDragState.startX) / printLatestTransform.scale;
-          const dWy = -(my - printDragState.startY) / printLatestTransform.scale;
-          const ob = printDragState.origBounds;
-          const nb = { ...ob };
-          const h = printDragState.handle;
-          const minSizeM = 0.6;
-
-          if (h.includes('w')) nb.minX = Math.min(ob.maxX - minSizeM, ob.minX + dWx);
-          if (h.includes('e')) nb.maxX = Math.max(ob.minX + minSizeM, ob.maxX + dWx);
-          if (h.includes('s')) nb.minY = Math.min(ob.maxY - minSizeM, ob.minY + dWy);
-          if (h.includes('n')) nb.maxY = Math.max(ob.minY + minSizeM, ob.maxY + dWy);
-
-          printCustomGroupBounds[printDragState.storageKey] = nb;
-          renderPrintableLayout();
-          return;
-        }
-
-        if (printDragState.mode === 'MOVE_LABEL' && printLatestTransform) {
-          const dWx = (mx - printDragState.startX) / printLatestTransform.scale;
-          const dWy = -(my - printDragState.startY) / printLatestTransform.scale;
-          printCustomLabelOffsets[printDragState.storageKey] = {
-            dx: printDragState.origLabelOff.dx + dWx,
-            dy: printDragState.origLabelOff.dy + dWy
-          };
-          renderPrintableLayout();
-          return;
-        }
-
-        printPanX = printDragState.origPanX + (e.clientX - printDragState.startX);
-        printPanY = printDragState.origPanY + (e.clientY - printDragState.startY);
-        renderPrintableLayout();
-      });
-
-      window.addEventListener('mouseup', () => {
-        if (!printDragState) return;
-        printDragState = null;
-        canvasPrintable.style.cursor = 'grab';
-      });
-
-      canvasPrintable.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.15 : 0.87;
-        printZoom = Math.min(10, Math.max(0.4, printZoom * factor));
-        renderPrintableLayout();
-      }, { passive: false });
-    }
-
-    // Printable Section UI Event Listeners
-    document.getElementById('printHighlightMode')?.addEventListener('change', (e) => {
-      printHighlightMode = e.target.value;
-      printSelectedGroupKey = null;
-      const manualBar = document.getElementById('printManualZoneToolbar');
-      if (manualBar) {
-        if (printHighlightMode.startsWith('AREA_')) {
-          manualBar.classList.remove('hidden');
-        } else {
-          manualBar.classList.add('hidden');
-        }
+        walkRep(repId, worldMat);
+        return { width, depth, height, isCircular, solidCenter, yawRad };
       }
-      renderPrintableLayout();
-    });
 
-    document.getElementById('btnPrintToggleBoxEdit')?.addEventListener('click', (e) => {
-      printManualBoxEditEnabled = !printManualBoxEditEnabled;
-      e.target.textContent = printManualBoxEditEnabled ? 'Adjust Boxes: ON' : 'Adjust Boxes: OFF';
-      e.target.className = printManualBoxEditEnabled
-        ? 'px-2.5 py-1 rounded-lg font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition'
-        : 'px-2.5 py-1 rounded-lg font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 transition';
-      if (!printManualBoxEditEnabled) printSelectedGroupKey = null;
-      renderPrintableLayout();
-    });
+      const candidateClasses = new Set([
+        'IFCPILE',
+        'IFCFOOTING',
+        'IFCBUILDINGELEMENTPROXY',
+        'IFCCOLUMN',
+        'IFCMEMBER',
+        'IFCSLAB'
+      ]);
 
-    document.getElementById('printDefaultPadInput')?.addEventListener('change', () => {
-      renderPrintableLayout();
-    });
+      const parsedItems = [];
 
-    document.getElementById('btnPrintResetBoxes')?.addEventListener('click', () => {
-      printCustomGroupBounds = {};
-      printCustomLabelOffsets = {};
-      printSelectedGroupKey = null;
-      renderPrintableLayout();
-      showToast('Reset all zone highlight boxes & label positions');
-    });
+      for (const [eid, ent] of entities) {
+        if (!candidateClasses.has(ent.type)) continue;
+
+        const args = splitStepArgs(ent.raw);
+        const globalId = unquote(args[0]) || `IFC-${eid}`;
+        const name = unquote(args[2]);
+        const desc = unquote(args[3]);
+        const objectType = unquote(args[4]);
+        const plcId = parseRef(args[5]);
+        const repId = parseRef(args[6]);
+        const tag = unquote(args[7]);
+        const relTypeName = typeByElement.get(eid) || '';
+        const props = propsByElement.get(eid) || {};
+
+        const origFamily = props['Identity Data.Original Family'] || '';
+        const origType = props['Identity Data.Original Type'] || '';
+        const combinedLabel = [name, objectType, relTypeName, origFamily && origType ? `${origFamily}:${origType}` : '', desc]
+          .filter(Boolean)
+          .join(' : ');
+
+        const classification = classifyElement(ent.type, `${combinedLabel} ${tag}`, props);
+        if (!classification) continue;
+
+        const worldMat = resolvePlacementMatrix(plcId);
+        const geom = extractGeometryInfo(repId, worldMat);
+
+        let w = geom.width;
+        let d = geom.depth;
+        let h = geom.height;
+        let isCircular = geom.isCircular || classification.subType === 'Spun Pile';
+
+        const dim3Match = combinedLabel.match(/(\d{3,4})\s*[x×*]\s*(\d{3,4})\s*[x×*]\s*(\d{3,4})/i);
+        const diaMatch = combinedLabel.match(/(?:dia|ø|d)\s*(\d{3,4})/i);
+        const sqMatch = combinedLabel.match(/(\d{3,4})\s*[x×*]\s*(\d{3,4})/i);
+
+        if (classification.category === 'PILE') {
+          if (diaMatch && w <= 0) {
+            w = parseFloat(diaMatch[1]) / 1000;
+            d = w;
+            isCircular = true;
+          } else if (sqMatch && w <= 0) {
+            w = parseFloat(sqMatch[1]) / 1000;
+            d = parseFloat(sqMatch[2]) / 1000;
+          }
+          if (w <= 0) { w = 0.6; d = 0.6; }
+          if (h <= 0) {
+            const propLen = parseFloat(props['Dimensions.Length'] || props['BaseQuantities.Length'] || 0);
+            h = propLen > 0 ? (propLen > 100 ? propLen / 1000 : propLen) : 31.80;
+          }
+        } else {
+          if (dim3Match) {
+            if (w <= 0) w = parseFloat(dim3Match[1]) / 1000;
+            if (d <= 0) d = parseFloat(dim3Match[2]) / 1000;
+            if (h <= 0) h = parseFloat(dim3Match[3]) / 1000;
+          } else if (sqMatch) {
+            if (w <= 0) w = parseFloat(sqMatch[1]) / 1000;
+            if (d <= 0) d = parseFloat(sqMatch[2]) / 1000;
+          }
+          const isDrop = classification.category === 'DROPPANEL';
+          if (w <= 0) w = isDrop ? 3.2 : 3.8;
+          if (d <= 0) d = isDrop ? 3.2 : 3.8;
+          if (h <= 0) h = isDrop ? 0.65 : 1.35;
+        }
+
+        let volume = parseFloat(
+          props['Dimensions.Volume'] ||
+          props['BaseQuantities.NetVolume'] ||
+          props['BaseQuantities.GrossVolume'] ||
+          0
+        );
+        if (!volume || Number.isNaN(volume)) {
+          if (classification.category === 'PILE' && isCircular) {
+            const outerR = w / 2;
+            const innerR = Math.max(0, outerR - 0.1);
+            volume = Math.PI * (outerR * outerR - innerR * innerR) * h;
+          } else {
+            volume = w * d * h;
+          }
+        }
+
+        const cx = geom.solidCenter[0] * unitScale;
+        const cy = geom.solidCenter[1] * unitScale;
+        const cz = geom.solidCenter[2] * unitScale;
+
+        const zone = props['Identity Data.Zone'] || props['Data.Pile_Zone'] || props['Identity Data.Pile_Zone'] || 'Zone-A';
+        const rig = props['Identity Data.Rig_ID'] || props['Data.Pile_Rig_ID'] || props['Identity Data.Pile_Rig_ID'] || 'RIG-01';
+        const planDate = props['Data.Pile_Plan_Date'] || props['Data.Pile_Driving_Date'] || props['Identity Data.Date'] || '2026-12-02';
+        const actualDate = props['Data.Pile_Actual_Date'] || '';
+        const contractor = classification.category === 'PILE'
+          ? (classification.subType === 'Square Pile' ? 'BKK' : 'BPI')
+          : '-';
+
+        const sectionText = isCircular
+          ? `Ø${Math.round(w * 1000)} mm`
+          : `${Math.round(w * 1000)} × ${Math.round(d * 1000)} mm`;
+
+        parsedItems.push({
+          id: globalId,
+          mark: tag || name.split(':').pop()?.trim() || `${eid}`,
+          category: classification.category,
+          categoryLabel: classification.categoryLabel,
+          subType: classification.subType,
+          contractor,
+          ifcClass: ent.type,
+          familyType: combinedLabel || `${ent.type}_${eid}`,
+          zone,
+          rig,
+          workDate: planDate,
+          planDate,
+          actualDate,
+          revTag: 'Rev.0',
+          loop: props['Identity Data.Loop'] || props['Data.Loop'] || '',
+          notes: '',
+          x: cx,
+          y: cy,
+          z: cz,
+          yawRad: geom.yawRad || 0,
+          width: w,
+          depth: d,
+          lengthOrThick: h,
+          volume: Number(volume.toFixed(3)),
+          isCircular,
+          sectionText,
+          status: classification.category === 'FOOTING' ? 'Completed' : (actualDate ? 'Completed' : 'Pending'),
+          props
+        });
       }
 
       return parsedItems;
@@ -3636,264 +3604,6 @@
       render2DCanvas();
     }, { passive: false });
 
-    // Touch Support for 2D Plan & Elevation (1-finger Pan/Box/Drag, 2-finger Pinch Zoom & Pan, Double-Tap Grid Edit)
-    let touch2dPinch = null;
-    let lastTap2dTime = 0;
-    let lastTap2dPos = { x: 0, y: 0 };
-
-    function getTouchCenterAndDist(t1, t2, rect) {
-      const x1 = t1.clientX - rect.left;
-      const y1 = t1.clientY - rect.top;
-      const x2 = t2.clientX - rect.left;
-      const y2 = t2.clientY - rect.top;
-      return {
-        cx: (x1 + x2) / 2,
-        cy: (y1 + y2) / 2,
-        dist: Math.max(1, Math.hypot(x2 - x1, y2 - y1))
-      };
-    }
-
-    canvas2d.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      const rect = canvas2d.getBoundingClientRect();
-
-      if (e.touches.length === 2) {
-        drag2dState = null;
-        const { cx, cy, dist } = getTouchCenterAndDist(e.touches[0], e.touches[1], rect);
-        touch2dPinch = {
-          startDist: dist,
-          startZoom: zoom2d,
-          lastCx: cx,
-          lastCy: cy
-        };
-        return;
-      }
-
-      if (e.touches.length === 1) {
-        touch2dPinch = null;
-        const t = e.touches[0];
-        const mx = t.clientX - rect.left;
-        const my = t.clientY - rect.top;
-
-        // Detect double-tap on grid line or bubble to open Quick Editor on iPad/Mobile
-        const now = Date.now();
-        if (now - lastTap2dTime < 340 && Math.hypot(mx - lastTap2dPos.x, my - lastTap2dPos.y) < 26 && current2dTransform) {
-          const hitGrid = findHitGridLine2D(mx, my, current2dTransform, true);
-          if (hitGrid) {
-            openGridQuickEditor(hitGrid, mx, my);
-            lastTap2dTime = 0;
-            return;
-          }
-        }
-        lastTap2dTime = now;
-        lastTap2dPos = { x: mx, y: my };
-
-        if (!e.target.closest('#gridQuickEditor')) {
-          closeGridQuickEditor();
-        }
-
-        const allowFullLine = tool2dMode === 'GRID';
-        const hitGrid = findHitGridLine2D(mx, my, current2dTransform, allowFullLine);
-        if (hitGrid) {
-          drag2dState = {
-            mode: 'GRID_DRAG',
-            gridId: hitGrid.id,
-            origPos: hitGrid.pos,
-            hasPushedUndo: false,
-            startX: mx,
-            startY: my,
-            curX: mx,
-            curY: my,
-            snapped: false
-          };
-          render2DCanvas();
-          return;
-        }
-
-        if (tool2dMode === 'MOVE_EL' && view2dMode === 'PLAN' && current2dTransform) {
-          const hits = hitBoxes2d
-            .filter(b => mx >= b.x1 - 6 && mx <= b.x2 + 6 && my >= b.y1 - 6 && my <= b.y2 + 6)
-            .sort((a, b) => b.priority - a.priority);
-          if (hits.length > 0) {
-            const targetId = hits[0].id;
-            if (!selectedIds.has(targetId)) {
-              setSelection([targetId], false);
-            }
-            const origCoords = new Map();
-            for (const el of allElements) {
-              if (selectedIds.has(el.id)) {
-                origCoords.set(el.id, { x: el.x, y: el.y });
-              }
-            }
-            drag2dState = {
-              mode: 'MOVE_ELEMENTS',
-              hasPushedUndo: false,
-              startX: mx,
-              startY: my,
-              curX: mx,
-              curY: my,
-              startWorldX: current2dTransform.toWorldX(mx),
-              startWorldY: current2dTransform.toWorldY(my),
-              origCoords
-            };
-            return;
-          }
-        }
-
-        drag2dState = {
-          mode: tool2dMode === 'BOX' ? 'MARQUEE' : 'PAN',
-          startX: mx,
-          startY: my,
-          curX: mx,
-          curY: my,
-          origPanX: pan2dX,
-          origPanY: pan2dY,
-          additive: false
-        };
-      }
-    }, { passive: false });
-
-    canvas2d.addEventListener('touchmove', (e) => {
-      e.preventDefault();
-      const rect = canvas2d.getBoundingClientRect();
-
-      if (e.touches.length === 2 && touch2dPinch) {
-        const { cx, cy, dist } = getTouchCenterAndDist(e.touches[0], e.touches[1], rect);
-        const scaleRatio = dist / touch2dPinch.startDist;
-        zoom2d = Math.min(12, Math.max(0.4, touch2dPinch.startZoom * scaleRatio));
-        pan2dX += (cx - touch2dPinch.lastCx);
-        pan2dY += (cy - touch2dPinch.lastCy);
-        touch2dPinch.lastCx = cx;
-        touch2dPinch.lastCy = cy;
-        render2DCanvas();
-        return;
-      }
-
-      if (e.touches.length === 1 && drag2dState) {
-        const t = e.touches[0];
-        const mx = t.clientX - rect.left;
-        const my = t.clientY - rect.top;
-        drag2dState.curX = mx;
-        drag2dState.curY = my;
-
-        if (drag2dState.mode === 'GRID_DRAG' && current2dTransform) {
-          const g = gridLines.find(x => x.id === drag2dState.gridId);
-          if (g) {
-            if (!drag2dState.hasPushedUndo && Math.hypot(mx - drag2dState.startX, my - drag2dState.startY) >= 4) {
-              pushUndoSnapshot(`Drag Grid "${g.label}"`);
-              drag2dState.hasPushedUndo = true;
-            }
-            const rawWorld = g.axis === 'V'
-              ? current2dTransform.toWorldX(mx)
-              : current2dTransform.toWorldY(my);
-            const snappedWorld = snapCoordToNearestPile(g.axis, rawWorld);
-            drag2dState.snapped = Math.abs(snappedWorld - rawWorld) > 1e-4;
-            g.pos = Math.round(snappedWorld * 100) / 100;
-          }
-          render2DCanvas();
-          return;
-        }
-
-        if (drag2dState.mode === 'MOVE_ELEMENTS' && current2dTransform) {
-          if (!drag2dState.hasPushedUndo && Math.hypot(mx - drag2dState.startX, my - drag2dState.startY) >= 4) {
-            pushUndoSnapshot(`Move ${drag2dState.origCoords.size} Element(s) in 2D`);
-            drag2dState.hasPushedUndo = true;
-          }
-          const curWorldX = current2dTransform.toWorldX(mx);
-          const curWorldY = current2dTransform.toWorldY(my);
-          const dRotX = curWorldX - drag2dState.startWorldX;
-          const dRotY = curWorldY - drag2dState.startWorldY;
-          const deltaWorld = rotate2D(dRotX, dRotY, -alignAngleRad);
-
-          for (const el of allElements) {
-            const orig = drag2dState.origCoords.get(el.id);
-            if (!orig) continue;
-            el.x = Math.round((orig.x + deltaWorld.x) * 1000) / 1000;
-            el.y = Math.round((orig.y + deltaWorld.y) * 1000) / 1000;
-          }
-          render2DCanvas();
-          rebuild3DScene();
-          return;
-        }
-
-        if (drag2dState.mode === 'PAN') {
-          pan2dX = drag2dState.origPanX + (mx - drag2dState.startX);
-          pan2dY = drag2dState.origPanY + (my - drag2dState.startY);
-        }
-        render2DCanvas();
-      }
-    }, { passive: false });
-
-    canvas2d.addEventListener('touchend', (e) => {
-      if (touch2dPinch) {
-        if (e.touches.length < 2) touch2dPinch = null;
-        return;
-      }
-      if (!drag2dState) return;
-      const dist = Math.hypot(drag2dState.curX - drag2dState.startX, drag2dState.curY - drag2dState.startY);
-
-      if (drag2dState.mode === 'MOVE_ELEMENTS') {
-        const movedCount = drag2dState.origCoords.size;
-        drag2dState = null;
-        if (dist >= 4) {
-          refreshSelectionUI(false);
-          scheduleAutoSave();
-          showToast(`Revised position of ${movedCount} element(s) in 2D Plan`);
-        }
-        return;
-      }
-
-      if (drag2dState.mode === 'GRID_DRAG') {
-        const movedGrid = gridLines.find(x => x.id === drag2dState.gridId);
-        const wasSnapped = drag2dState.snapped;
-        drag2dState = null;
-        gridLines.sort((a, b) => (a.axis === b.axis ? a.pos - b.pos : a.axis.localeCompare(b.axis)));
-        renderGridChips();
-        render2DCanvas();
-        rebuild3DGrids();
-        scheduleAutoSave();
-        if (movedGrid && dist >= 4) {
-          showToast(
-            wasSnapped
-              ? `Grid "${movedGrid.label}" snapped to pile center (${movedGrid.pos.toFixed(2)} m)`
-              : `Moved Grid "${movedGrid.label}" to ${movedGrid.pos.toFixed(2)} m`
-          );
-        }
-        return;
-      }
-
-      if (dist < 10) {
-        const mx = drag2dState.curX;
-        const my = drag2dState.curY;
-        const touchTolerance = 8;
-        const hits = hitBoxes2d
-          .filter(b => mx >= b.x1 - touchTolerance && mx <= b.x2 + touchTolerance && my >= b.y1 - touchTolerance && my <= b.y2 + touchTolerance)
-          .sort((a, b) => b.priority - a.priority);
-
-        if (hits.length > 0) {
-          setSelection([hits[0].id], true);
-        } else {
-          setSelection([], false);
-        }
-      } else if (drag2dState.mode === 'MARQUEE') {
-        const bx1 = Math.min(drag2dState.startX, drag2dState.curX);
-        const by1 = Math.min(drag2dState.startY, drag2dState.curY);
-        const bx2 = Math.max(drag2dState.startX, drag2dState.curX);
-        const by2 = Math.max(drag2dState.startY, drag2dState.curY);
-
-        const matchedIds = hitBoxes2d
-          .filter(b => b.cx >= bx1 && b.cx <= bx2 && b.cy >= by1 && b.cy <= by2)
-          .map(b => b.id);
-        setSelection(matchedIds, true);
-        if (matchedIds.length > 0) {
-          showToast(`Selected ${matchedIds.length} elements in 2D view`);
-        }
-      }
-
-      drag2dState = null;
-      render2DCanvas();
-    });
-
     // =========================================================================
     // 7. ENHANCED FREE 3D THREE.JS RENDERER (360° ORBIT, PAN, TILT, ZOOM-TO-CURSOR)
     // =========================================================================
@@ -3917,10 +3627,6 @@
     controls.enablePan = true;
     controls.enableZoom = true;
     controls.screenSpacePanning = true;
-    controls.touches = {
-      ONE: THREE.TOUCH.ROTATE,
-      TWO: THREE.TOUCH.DOLLY_PAN
-    };
     controls.minPolarAngle = 0;          // Allow full top-down look
     controls.maxPolarAngle = Math.PI;    // Allow full bottom-up look at pile toes
     controls.minDistance = 1.5;
@@ -4379,110 +4085,6 @@
       }
     });
 
-    // Touch Box Select & Double-Tap Focus Support for 3D Viewport (iPad / Mobile)
-    let lastTap3dTime = 0;
-    let lastTap3dPos = { x: 0, y: 0 };
-
-    canvas3d.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1) {
-        marquee3dStart = null;
-        marquee3dBox.classList.add('hidden');
-        return;
-      }
-      const rect = viewport3dContainer.getBoundingClientRect();
-      const tx = e.touches[0].clientX - rect.left;
-      const ty = e.touches[0].clientY - rect.top;
-
-      if (tool3dMode === 'BOX') {
-        e.preventDefault();
-        controls.enabled = false;
-        marquee3dStart = { x: tx, y: ty, additive: false };
-        marquee3dBox.style.left = `${tx}px`;
-        marquee3dBox.style.top = `${ty}px`;
-        marquee3dBox.style.width = '0px';
-        marquee3dBox.style.height = '0px';
-        marquee3dBox.classList.remove('hidden');
-      }
-    }, { passive: false });
-
-    canvas3d.addEventListener('touchmove', (e) => {
-      if (!marquee3dStart || e.touches.length !== 1) return;
-      e.preventDefault();
-      const rect = viewport3dContainer.getBoundingClientRect();
-      const curX = Math.max(0, Math.min(rect.width, e.touches[0].clientX - rect.left));
-      const curY = Math.max(0, Math.min(rect.height, e.touches[0].clientY - rect.top));
-      marquee3dBox.style.left = `${Math.min(marquee3dStart.x, curX)}px`;
-      marquee3dBox.style.top = `${Math.min(marquee3dStart.y, curY)}px`;
-      marquee3dBox.style.width = `${Math.abs(curX - marquee3dStart.x)}px`;
-      marquee3dBox.style.height = `${Math.abs(curY - marquee3dStart.y)}px`;
-    }, { passive: false });
-
-    canvas3d.addEventListener('touchend', (e) => {
-      if (marquee3dStart) {
-        const rect = viewport3dContainer.getBoundingClientRect();
-        const touch = e.changedTouches[0];
-        const endX = Math.max(0, Math.min(rect.width, touch.clientX - rect.left));
-        const endY = Math.max(0, Math.min(rect.height, touch.clientY - rect.top));
-        const bx1 = Math.min(marquee3dStart.x, endX);
-        const by1 = Math.min(marquee3dStart.y, endY);
-        const bx2 = Math.max(marquee3dStart.x, endX);
-        const by2 = Math.max(marquee3dStart.y, endY);
-
-        marquee3dStart = null;
-        marquee3dBox.classList.add('hidden');
-        if (tool3dMode !== 'BOX') controls.enabled = true;
-
-        if (Math.hypot(endX - bx1, endY - by1) >= 8) {
-          const visibleSet = new Set(getVisibleElements3D().map(x => x.id));
-          const matched = [];
-          const projVec = new THREE.Vector3();
-          for (const [id, mesh] of meshMap3d.entries()) {
-            if (!visibleSet.has(id)) continue;
-            projVec.copy(mesh.position).project(camera);
-            if (projVec.z < -1 || projVec.z > 1) continue;
-            const sx = (projVec.x * 0.5 + 0.5) * rect.width;
-            const sy = (-projVec.y * 0.5 + 0.5) * rect.height;
-            if (sx >= bx1 && sx <= bx2 && sy >= by1 && sy <= by2) {
-              matched.push(id);
-            }
-          }
-          setSelection(matched, true);
-          if (matched.length > 0) {
-            showToast(`Selected ${matched.length} elements in 3D view`);
-          }
-        }
-        return;
-      }
-
-      if (e.changedTouches.length === 1 && e.touches.length === 0) {
-        const rect = canvas3d.getBoundingClientRect();
-        const tx = e.changedTouches[0].clientX - rect.left;
-        const ty = e.changedTouches[0].clientY - rect.top;
-        const now = Date.now();
-        if (now - lastTap3dTime < 340 && Math.hypot(tx - lastTap3dPos.x, ty - lastTap3dPos.y) < 28) {
-          pointer3d.x = (tx / rect.width) * 2 - 1;
-          pointer3d.y = -(ty / rect.height) * 2 + 1;
-          raycaster3d.setFromCamera(pointer3d, camera);
-          const targets = [
-            ...(spunGroup3d.visible ? spunGroup3d.children : []),
-            ...(squareGroup3d.visible ? squareGroup3d.children : []),
-            ...(footingsGroup3d.visible ? footingsGroup3d.children : []),
-            ...(dropsGroup3d.visible ? dropsGroup3d.children : [])
-          ];
-          const intersects = raycaster3d.intersectObjects(targets, false);
-          if (intersects.length > 0) {
-            const hitId = intersects[0].object.userData.elementId;
-            setSelection([hitId], true);
-            focus3dOnSelection();
-          }
-          lastTap3dTime = 0;
-        } else {
-          lastTap3dTime = now;
-          lastTap3dPos = { x: tx, y: ty };
-        }
-      }
-    });
-
     // Keyboard WASD / Arrow Panning & F Focus when interacting with 3D viewport
     viewport3dContainer.addEventListener('keydown', (e) => {
       const step = e.shiftKey ? 4.0 : 1.5;
@@ -4656,7 +4258,7 @@
             : '<span class="text-slate-400">No additional IFC Property Sets</span>';
 
           document.getElementById('hud3dOverlay').innerHTML =
-            `Selected: <strong>${el.mark}</strong> (${el.categoryLabel} · ${el.revTag || 'Rev.0'}) · ${el.zone} / ${el.rig} · Double-Tap or press Focus (F)`;
+            `Selected: <strong>${el.mark}</strong> (${el.categoryLabel} · ${el.revTag || 'Rev.0'}) · ${el.zone} / ${el.rig} · Double-click 3D or press F to focus`;
 
           if (scrollTable) {
             const row = document.querySelector(`#elementsTableBody tr[data-id="${CSS.escape(onlyId)}"]`);
@@ -4688,7 +4290,7 @@
         document.getElementById('inspLoop').value = '';
         document.getElementById('inspNotes').value = '';
         document.getElementById('hud3dOverlay').textContent =
-          '1-Finger / Left-Drag: 360° Rotate · 2-Finger Pinch/Pan · Tap: Select · Double-Tap: Focus';
+          'Left-Drag: Free 360° Rotate · Right-Drag / Shift+Drag: Free Pan · Scroll: Zoom to Cursor · Keys: WASD/Arrows';
       }
 
       renderTable();
@@ -6308,10 +5910,6 @@
           MIDDLE: THREE.MOUSE.DOLLY,
           RIGHT: THREE.MOUSE.PAN
         };
-        controls.touches = {
-          ONE: THREE.TOUCH.ROTATE,
-          TWO: THREE.TOUCH.DOLLY_PAN
-        };
         canvas3d.style.cursor = 'grab';
       } else if (mode === 'PAN') {
         controls.enabled = true;
@@ -6319,10 +5917,6 @@
           LEFT: THREE.MOUSE.PAN,
           MIDDLE: THREE.MOUSE.DOLLY,
           RIGHT: THREE.MOUSE.ROTATE
-        };
-        controls.touches = {
-          ONE: THREE.TOUCH.PAN,
-          TWO: THREE.TOUCH.DOLLY_ROTATE
         };
         canvas3d.style.cursor = 'move';
       } else {
@@ -6963,11 +6557,13 @@
       const prevVal = printSelectedPeriod;
       sel.innerHTML = `<option value="ALL">All ${printIntervalType === 'WEEKLY' ? 'Weeks' : 'Months'}</option>` +
         sortedKeys.map(k => `<option value="${k}">${periodMap.get(k)}</option>`).join('');
+
       if ([...sel.options].some(o => o.value === prevVal)) {
         sel.value = prevVal;
+        printSelectedPeriod = prevVal;
       } else {
-        printSelectedPeriod = 'ALL';
         sel.value = 'ALL';
+        printSelectedPeriod = 'ALL';
       }
     }
 
@@ -6978,95 +6574,34 @@
         ? ((p.actualDate || p.planDate || '').trim())
         : ((p.planDate || '').trim());
       if (!refDate) return false;
+
       if (printIntervalType === 'WEEKLY') {
         const wk = getIsoWeekInfo(refDate);
-        return wk && wk.weekKey === printSelectedPeriod;
+        return Boolean(wk && wk.weekKey === printSelectedPeriod);
       }
       if (printIntervalType === 'MONTHLY') {
         const mo = getMonthInfo(refDate);
-        return mo && mo.monthKey === printSelectedPeriod;
+        return Boolean(mo && mo.monthKey === printSelectedPeriod);
       }
       return true;
     }
 
-    function computeNonOverlappingRects(rawRects, desiredPadPx) {
-      // Computes axis-aligned bounding boxes and resolves any overlaps at all zoom levels
-      // by clamping padding to half the gap between adjacent group extents.
-      const items = rawRects.map((r, idx) => ({ ...r, idx }));
-      const pads = items.map(() => ({
-        left: desiredPadPx,
-        right: desiredPadPx,
-        top: desiredPadPx,
-        bottom: desiredPadPx
-      }));
+    function drawExpandedAreaHull(ctx, screenPts, padPx, fillStyle, strokeStyle, labelText, placedBadges = []) {
+      if (!screenPts || screenPts.length === 0) return;
 
-      // Iterative pairwise separation so frames never overlap when zoomed out
-      for (let pass = 0; pass < 4; pass++) {
-        for (let i = 0; i < items.length; i++) {
-          for (let j = i + 1; j < items.length; j++) {
-            const a = items[i];
-            const b = items[j];
-            const pa = pads[i];
-            const pb = pads[j];
-
-            const aL = a.minX - pa.left, aR = a.maxX + pa.right;
-            const aT = a.minY - pa.top, aB = a.maxY + pa.bottom;
-            const bL = b.minX - pb.left, bR = b.maxX + pb.right;
-            const bT = b.minY - pb.top, bB = b.maxY + pb.bottom;
-
-            const overlapX = Math.min(aR, bR) - Math.max(aL, bL);
-            const overlapY = Math.min(aB, bB) - Math.max(aT, bT);
-
-            if (overlapX > -2 && overlapY > -2) {
-              const gapX = Math.max(0, b.minX - a.maxX, a.minX - b.maxX);
-              const gapY = Math.max(0, b.minY - a.maxY, a.minY - b.maxY);
-
-              if (gapX >= gapY) {
-                const maxHalf = Math.max(1.5, (gapX - 2) / 2);
-                if (a.maxX <= b.minX) {
-                  pa.right = Math.min(pa.right, maxHalf);
-                  pb.left = Math.min(pb.left, maxHalf);
-                } else if (b.maxX <= a.minX) {
-                  pb.right = Math.min(pb.right, maxHalf);
-                  pa.left = Math.min(pa.left, maxHalf);
-                } else {
-                  pa.left = Math.min(pa.left, 2);
-                  pa.right = Math.min(pa.right, 2);
-                  pb.left = Math.min(pb.left, 2);
-                  pb.right = Math.min(pb.right, 2);
-                }
-              } else {
-                const maxHalf = Math.max(1.5, (gapY - 2) / 2);
-                if (a.maxY <= b.minY) {
-                  pa.bottom = Math.min(pa.bottom, maxHalf);
-                  pb.top = Math.min(pb.top, maxHalf);
-                } else if (b.maxY <= a.minY) {
-                  pb.bottom = Math.min(pb.bottom, maxHalf);
-                  pa.top = Math.min(pa.top, maxHalf);
-                } else {
-                  pa.top = Math.min(pa.top, 2);
-                  pa.bottom = Math.min(pa.bottom, 2);
-                  pb.top = Math.min(pb.top, 2);
-                  pb.bottom = Math.min(pb.bottom, 2);
-                }
-              }
-            }
-          }
-        }
+      // 1. Compute axis-aligned orthogonal (perpendicular) bounding box around all points in the group
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const pt of screenPts) {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.y > maxY) maxY = pt.y;
       }
 
-      return items.map((it, i) => {
-        const p = pads[i];
-        const rx = it.minX - p.left;
-        const ry = it.minY - p.top;
-        const rw = Math.max(4, (it.maxX - it.minX) + p.left + p.right);
-        const rh = Math.max(4, (it.maxY - it.minY) + p.top + p.bottom);
-        return { ...it, rx, ry, rw, rh };
-      });
-    }
-
-    function drawExpandedAreaHull(ctx, rectBox, fillStyle, strokeStyle, labelText, placedBadges = []) {
-      const { rx, ry, rw, rh } = rectBox;
+      const rx = minX - padPx;
+      const ry = minY - padPx;
+      const rw = Math.max(4, (maxX - minX) + padPx * 2);
+      const rh = Math.max(4, (maxY - minY) + padPx * 2);
 
       ctx.save();
       // Draw crisp perpendicular rectangular highlight frame
@@ -7079,22 +6614,24 @@
       ctx.strokeRect(rx, ry, rw, rh);
       ctx.setLineDash([]);
 
-      // Place group label directly UNDER the highlighted zone
+      // 2. Place group callout badge cleanly OUTSIDE the highlight frame with automatic collision avoidance
       ctx.font = 'bold 11px Inter, sans-serif';
       const tw = ctx.measureText(labelText).width;
       const bw = tw + 16;
       const bh = 22;
-      const stemLen = 8;
+      const stemLen = 10;
 
       const cx = rx + rw / 2;
-      const bottomY = ry + rh;
+      const cy = ry + rh / 2;
 
-      // Primary candidate: centered directly underneath the highlighted zone, with horizontal/vertical fallbacks below
+      // Candidate positions around the perimeter (Top, Bottom, Left, Right, plus staggered offsets)
       const candidates = [
-        { bx: cx - bw / 2, by: bottomY + stemLen, ax: cx, ay: bottomY, tx: cx, ty: bottomY + stemLen },
-        { bx: rx, by: bottomY + stemLen, ax: Math.min(rx + rw, rx + bw / 2), ay: bottomY, tx: Math.min(rx + rw, rx + bw / 2), ty: bottomY + stemLen },
-        { bx: rx + rw - bw, by: bottomY + stemLen, ax: Math.max(rx, rx + rw - bw / 2), ay: bottomY, tx: Math.max(rx, rx + rw - bw / 2), ty: bottomY + stemLen },
-        { bx: cx - bw / 2, by: bottomY + stemLen + bh + 5, ax: cx, ay: bottomY, tx: cx, ty: bottomY + stemLen + bh + 5 }
+        { bx: cx - bw / 2, by: ry - stemLen - bh, ax: cx, ay: ry, tx: cx, ty: ry - stemLen },
+        { bx: cx - bw / 2, by: ry + rh + stemLen, ax: cx, ay: ry + rh, tx: cx, ty: ry + rh + stemLen },
+        { bx: rx - stemLen - bw, by: cy - bh / 2, ax: rx, ay: cy, tx: rx - stemLen, ty: cy },
+        { bx: rx + rw + stemLen, by: cy - bh / 2, ax: rx + rw, ay: cy, tx: rx + rw + stemLen, ty: cy },
+        { bx: rx, by: ry - stemLen - bh - 26, ax: rx + Math.min(20, rw * 0.25), ay: ry, tx: rx + Math.min(20, rw * 0.25), ty: ry - stemLen - 26 },
+        { bx: rx + rw - bw, by: ry + rh + stemLen + 26, ax: rx + rw - Math.min(20, rw * 0.25), ay: ry + rh, tx: rx + rw - Math.min(20, rw * 0.25), ty: ry + rh + stemLen + 26 }
       ];
 
       const overlapsExisting = (cand) => {
@@ -7109,18 +6646,19 @@
 
       let chosen = candidates.find(c => !overlapsExisting(c));
       if (!chosen) {
+        // Fallback: stack neatly above the top edge if all perimeter slots are occupied
         chosen = { ...candidates[0] };
         let safety = 0;
-        while (overlapsExisting(chosen) && safety < 14) {
-          chosen.by += (bh + 5);
-          chosen.ty = chosen.by;
+        while (overlapsExisting(chosen) && safety < 12) {
+          chosen.by -= (bh + 6);
+          chosen.ty = chosen.by + bh;
           safety++;
         }
       }
 
       placedBadges.push({ bx: chosen.bx, by: chosen.by, bw, bh });
 
-      // Leader connector line from bottom border of highlight frame to external label badge underneath
+      // Leader connector line from rectangle border to external label badge
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -7128,7 +6666,7 @@
       ctx.lineTo(chosen.tx, chosen.ty);
       ctx.stroke();
 
-      // External callout pill underneath zone
+      // External callout pill
       ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = 1.6;
@@ -7314,45 +6852,28 @@
       ctx.save();
       ctx.beginPath();
       ctx.rect(framePad + 2, framePad + 2, W - framePad * 2 - 4, drawBottom - framePad);
-      ctx.clip();
-
-      // 1. Draw Non-Overlapping Rectangular Area Highlight Frames with Labels Underneath
+      // 1. Draw Rectangular Perpendicular Area Highlight Frames (when in Area Highlight Mode: Zone / Rig / Loop)
       if (isAreaMode && filteredPiles.length > 0) {
-        const desiredPadPx = Math.max(4, scale * 0.75);
+        // Scale frame padding strictly proportional to world coordinates (in meters)
+        // so frames never bloat or overlap adjacent zones when zoomed out.
+        const worldPadMeters = 0.85;
+        const padPx = Math.max(3, scale * worldPadMeters);
         const placedBadges = [];
 
-        const rawGroupRects = groupKeys.map((k) => {
+        groupKeys.forEach((k) => {
           const groupPiles = filteredPiles.filter(p => getGroupKey(p) === k);
-          let gMinX = Infinity, gMaxX = -Infinity, gMinY = Infinity, gMaxY = -Infinity;
-          for (const p of groupPiles) {
+          const pts = groupPiles.map(p => {
             const r = rotate2D(p.x, p.y, alignAngleRad);
-            const sx = toSX(r.x);
-            const sy = toSY(r.y);
-            const rPx = Math.max(3.6, (p.width * scale) / 2);
-            if (sx - rPx < gMinX) gMinX = sx - rPx;
-            if (sx + rPx > gMaxX) gMaxX = sx + rPx;
-            if (sy - rPx < gMinY) gMinY = sy - rPx;
-            if (sy + rPx > gMaxY) gMaxY = sy + rPx;
-          }
-          return {
-            key: k,
-            count: groupPiles.length,
-            minX: gMinX,
-            maxX: gMaxX,
-            minY: gMinY,
-            maxY: gMaxY
-          };
-        });
-
-        const resolvedRects = computeNonOverlappingRects(rawGroupRects, desiredPadPx);
-        resolvedRects.forEach((box) => {
-          const pal = groupColorMap.get(box.key);
+            return { x: toSX(r.x), y: toSY(r.y) };
+          });
+          const pal = groupColorMap.get(k);
           drawExpandedAreaHull(
             ctx,
-            box,
+            pts,
+            padPx,
             pal.fill,
             pal.stroke,
-            `${box.key} (${box.count} piles)`,
+            `${k} (${groupPiles.length} piles)`,
             placedBadges
           );
         });
@@ -7678,143 +7199,6 @@
         printZoom = Math.min(10, Math.max(0.4, printZoom * factor));
         renderPrintableLayout();
       }, { passive: false });
-
-      // Touch Support for Printable 2D Layout Plan (1-finger Box/Label Move & Pan, 2-finger Pinch Zoom)
-      let printTouchPinch = null;
-      canvasPrintable.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        const rect = canvasPrintable.getBoundingClientRect();
-
-        if (e.touches.length === 2) {
-          printDragState = null;
-          const { cx, cy, dist } = getTouchCenterAndDist(e.touches[0], e.touches[1], rect);
-          printTouchPinch = {
-            startDist: dist,
-            startZoom: printZoom,
-            lastCx: cx,
-            lastCy: cy
-          };
-          return;
-        }
-
-        if (e.touches.length === 1) {
-          printTouchPinch = null;
-          const mx = e.touches[0].clientX - rect.left;
-          const my = e.touches[0].clientY - rect.top;
-
-          const hit = hitTestPrintableBoxes(mx, my);
-          if (hit && printLatestTransform) {
-            printSelectedGroupKey = hit.item.key;
-            const curLabelOff = printCustomLabelOffsets[hit.item.storageKey] || {
-              dx: ((hit.item.badgeRect.x + hit.item.badgeRect.w / 2) - (hit.item.boxRect.x + hit.item.boxRect.w / 2)) / printLatestTransform.scale,
-              dy: -((hit.item.badgeRect.y) - (hit.item.boxRect.y + hit.item.boxRect.h + 8)) / printLatestTransform.scale
-            };
-            printDragState = {
-              mode: hit.type,
-              handle: hit.handle || null,
-              storageKey: hit.item.storageKey,
-              groupKey: hit.item.key,
-              startX: mx,
-              startY: my,
-              origBounds: { ...hit.item.worldBounds },
-              origLabelOff: { ...curLabelOff }
-            };
-            renderPrintableLayout();
-            return;
-          }
-
-          if (printSelectedGroupKey !== null) {
-            printSelectedGroupKey = null;
-            renderPrintableLayout();
-          }
-
-          printDragState = {
-            mode: 'PAN',
-            startX: e.touches[0].clientX,
-            startY: e.touches[0].clientY,
-            origPanX: printPanX,
-            origPanY: printPanY
-          };
-        }
-      }, { passive: false });
-
-      canvasPrintable.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        const rect = canvasPrintable.getBoundingClientRect();
-
-        if (e.touches.length === 2 && printTouchPinch) {
-          const { cx, cy, dist } = getTouchCenterAndDist(e.touches[0], e.touches[1], rect);
-          const scaleRatio = dist / printTouchPinch.startDist;
-          printZoom = Math.min(10, Math.max(0.4, printTouchPinch.startZoom * scaleRatio));
-          printPanX += (cx - printTouchPinch.lastCx);
-          printPanY += (cy - printTouchPinch.lastCy);
-          printTouchPinch.lastCx = cx;
-          printTouchPinch.lastCy = cy;
-          renderPrintableLayout();
-          return;
-        }
-
-        if (e.touches.length === 1 && printDragState) {
-          const mx = e.touches[0].clientX - rect.left;
-          const my = e.touches[0].clientY - rect.top;
-
-          if (printDragState.mode === 'MOVE_BOX' && printLatestTransform) {
-            const dWx = (mx - printDragState.startX) / printLatestTransform.scale;
-            const dWy = -(my - printDragState.startY) / printLatestTransform.scale;
-            const ob = printDragState.origBounds;
-            printCustomGroupBounds[printDragState.storageKey] = {
-              minX: ob.minX + dWx,
-              maxX: ob.maxX + dWx,
-              minY: ob.minY + dWy,
-              maxY: ob.maxY + dWy
-            };
-            renderPrintableLayout();
-            return;
-          }
-
-          if (printDragState.mode === 'RESIZE_BOX' && printLatestTransform) {
-            const dWx = (mx - printDragState.startX) / printLatestTransform.scale;
-            const dWy = -(my - printDragState.startY) / printLatestTransform.scale;
-            const ob = printDragState.origBounds;
-            const nb = { ...ob };
-            const h = printDragState.handle;
-            const minSizeM = 0.6;
-
-            if (h.includes('w')) nb.minX = Math.min(ob.maxX - minSizeM, ob.minX + dWx);
-            if (h.includes('e')) nb.maxX = Math.max(ob.minX + minSizeM, ob.maxX + dWx);
-            if (h.includes('s')) nb.minY = Math.min(ob.maxY - minSizeM, ob.minY + dWy);
-            if (h.includes('n')) nb.maxY = Math.max(ob.minY + minSizeM, ob.maxY + dWy);
-
-            printCustomGroupBounds[printDragState.storageKey] = nb;
-            renderPrintableLayout();
-            return;
-          }
-
-          if (printDragState.mode === 'MOVE_LABEL' && printLatestTransform) {
-            const dWx = (mx - printDragState.startX) / printLatestTransform.scale;
-            const dWy = -(my - printDragState.startY) / printLatestTransform.scale;
-            printCustomLabelOffsets[printDragState.storageKey] = {
-              dx: printDragState.origLabelOff.dx + dWx,
-              dy: printDragState.origLabelOff.dy + dWy
-            };
-            renderPrintableLayout();
-            return;
-          }
-
-          printPanX = printDragState.origPanX + (e.touches[0].clientX - printDragState.startX);
-          printPanY = printDragState.origPanY + (e.touches[0].clientY - printDragState.startY);
-          renderPrintableLayout();
-        }
-      }, { passive: false });
-
-      canvasPrintable.addEventListener('touchend', (e) => {
-        if (printTouchPinch && e.touches.length < 2) {
-          printTouchPinch = null;
-        }
-        if (e.touches.length === 0) {
-          printDragState = null;
-        }
-      });
     }
 
     // Printable Section UI Event Listeners
