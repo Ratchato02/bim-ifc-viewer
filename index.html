@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BIM/IFC 2D & 3D Viewer — Piles & Foundations Inspector</title>
+  <meta name="claude:search" content="Browser-based BIM/IFC viewer with 2D plan and 3D model for inspecting building piles and foundations. Users edit pile properties, track weekly driving progress and schedule, manage grid lines, and print an A3 pile layout plan. Similar to a construction progress tracker or IFC viewer." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1073,6 +1074,13 @@
               <input id="chkPrintMarks" type="checkbox" class="rounded text-indigo-600" />
               <span>IDs</span>
             </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-indigo-700 font-semibold" title="Click a highlight frame to select it, drag the square handles to resize, drag inside to move, double-click to reset it">
+              <input id="chkEditFrames" type="checkbox" class="rounded text-indigo-600" />
+              <span>Edit Frames</span>
+            </label>
+            <button id="btnResetFrames" type="button" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-semibold text-[11px]" title="Reset all adjusted frames in the current grouping mode back to automatic">
+              Reset Frames
+            </button>
             <button id="btnPrintFitView" type="button" class="ml-auto px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-[11px]">
               Fit
             </button>
@@ -1131,6 +1139,14 @@
     let printPanX = 0;
     let printPanY = 0;
     let printDragState = null;
+    // Adjustable area-highlight frames (stored in aligned world coordinates, meters)
+    let printFrameOverrides = {};   // 'MODE|group' -> { x0, x1, y0, y1 }
+    let printFrameEditMode = false;
+    let printSelectedFrameKey = null;
+    let printFrameRects = [];       // screen-space rects from the last on-screen render
+    let printFrameDrag = null;
+    let printViewXform = null;      // { toWX, toWY, toSX, toSY, scale }
+    let printIsPrinting = false;
 
     let pan2dX = 0;
     let pan2dY = 0;
@@ -1507,6 +1523,7 @@
         showGrids,
         snapGridsToPiles,
         gridLines,
+        printFrameOverrides,
         elements: allElements
       };
     }
@@ -1737,6 +1754,10 @@
       gridLines = Array.isArray(payload.gridLines) && payload.gridLines.length > 0
         ? payload.gridLines
         : autoDetectGridLines();
+      printFrameOverrides = (payload.printFrameOverrides && typeof payload.printFrameOverrides === 'object')
+        ? payload.printFrameOverrides
+        : {};
+      printSelectedFrameKey = null;
 
       pan2dX = 0;
       pan2dY = 0;
@@ -6586,7 +6607,7 @@
       return true;
     }
 
-    function drawExpandedAreaHull(ctx, screenPts, padPx, fillStyle, strokeStyle, labelText, placedBadges = []) {
+    function drawExpandedAreaHull(ctx, screenPts, padPx, fillStyle, strokeStyle, labelText, placedBadges = [], frameOpts = null) {
       if (!screenPts || screenPts.length === 0) return;
 
       // 1. Compute axis-aligned orthogonal (perpendicular) bounding box around all points in the group
@@ -6598,10 +6619,17 @@
         if (pt.y > maxY) maxY = pt.y;
       }
 
-      const rx = minX - padPx;
-      const ry = minY - padPx;
-      const rw = Math.max(4, (maxX - minX) + padPx * 2);
-      const rh = Math.max(4, (maxY - minY) + padPx * 2);
+      let rx = minX - padPx;
+      let ry = minY - padPx;
+      let rw = Math.max(4, (maxX - minX) + padPx * 2);
+      let rh = Math.max(4, (maxY - minY) + padPx * 2);
+      // Manually adjusted frame overrides the automatic bounding box
+      if (frameOpts && frameOpts.rect) {
+        rx = frameOpts.rect.rx;
+        ry = frameOpts.rect.ry;
+        rw = Math.max(4, frameOpts.rect.rw);
+        rh = Math.max(4, frameOpts.rect.rh);
+      }
 
       ctx.save();
       // Draw crisp perpendicular rectangular highlight frame
@@ -6609,7 +6637,7 @@
       ctx.fillRect(rx, ry, rw, rh);
 
       ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = (frameOpts && frameOpts.selected) ? 2.8 : 1.8;
       ctx.setLineDash([7, 4]);
       ctx.strokeRect(rx, ry, rw, rh);
       ctx.setLineDash([]);
@@ -6626,8 +6654,8 @@
 
       // Candidate positions around the perimeter (Top, Bottom, Left, Right, plus staggered offsets)
       const candidates = [
-        { bx: cx - bw / 2, by: ry - stemLen - bh, ax: cx, ay: ry, tx: cx, ty: ry - stemLen },
         { bx: cx - bw / 2, by: ry + rh + stemLen, ax: cx, ay: ry + rh, tx: cx, ty: ry + rh + stemLen },
+        { bx: cx - bw / 2, by: ry - stemLen - bh, ax: cx, ay: ry, tx: cx, ty: ry - stemLen },
         { bx: rx - stemLen - bw, by: cy - bh / 2, ax: rx, ay: cy, tx: rx - stemLen, ty: cy },
         { bx: rx + rw + stemLen, by: cy - bh / 2, ax: rx + rw, ay: cy, tx: rx + rw + stemLen, ty: cy },
         { bx: rx, by: ry - stemLen - bh - 26, ax: rx + Math.min(20, rw * 0.25), ay: ry, tx: rx + Math.min(20, rw * 0.25), ty: ry - stemLen - 26 },
@@ -6646,12 +6674,12 @@
 
       let chosen = candidates.find(c => !overlapsExisting(c));
       if (!chosen) {
-        // Fallback: stack neatly above the top edge if all perimeter slots are occupied
+        // Fallback: stack neatly below the bottom edge if all perimeter slots are occupied
         chosen = { ...candidates[0] };
         let safety = 0;
         while (overlapsExisting(chosen) && safety < 12) {
-          chosen.by -= (bh + 6);
-          chosen.ty = chosen.by + bh;
+          chosen.by += (bh + 6);
+          chosen.ty = chosen.by;
           safety++;
         }
       }
@@ -6679,6 +6707,35 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(labelText, chosen.bx + bw / 2, chosen.by + bh / 2);
+      ctx.restore();
+      return { rx, ry, rw, rh };
+    }
+
+    function getFrameHandlePoints(r) {
+      const xm = r.rx + r.rw / 2, ym = r.ry + r.rh / 2;
+      const xr = r.rx + r.rw, yb = r.ry + r.rh;
+      return [
+        { id: 'nw', x: r.rx, y: r.ry }, { id: 'n', x: xm, y: r.ry }, { id: 'ne', x: xr, y: r.ry },
+        { id: 'e', x: xr, y: ym }, { id: 'se', x: xr, y: yb }, { id: 's', x: xm, y: yb },
+        { id: 'sw', x: r.rx, y: yb }, { id: 'w', x: r.rx, y: ym }
+      ];
+    }
+
+    function drawFrameHandles(ctx) {
+      if (!printFrameEditMode || printIsPrinting || !printSelectedFrameKey) return;
+      const r = printFrameRects.find(f => f.key === printSelectedFrameKey);
+      if (!r) return;
+      ctx.save();
+      ctx.setLineDash([]);
+      for (const h of getFrameHandlePoints(r)) {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.rect(h.x - 4.5, h.y - 4.5, 9, 9);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -6841,17 +6898,26 @@
       const spanX = Math.max(1, maxX - minX);
       const spanY = Math.max(1, maxY - minY);
       const margin = 38;
-      const baseScale = Math.min((drawW - margin * 2) / spanX, (drawH - margin * 2) / spanY);
+      const labelReserve = isAreaMode ? 30 : 0; // room under the frames for the zone labels
+      const baseScale = Math.min((drawW - margin * 2) / spanX, (drawH - margin * 2 - labelReserve) / spanY);
       const scale = baseScale * printZoom;
       const centerX = (minX + maxX) / 2;
       const centerY = (minY + maxY) / 2;
 
       const toSX = (wx) => drawLeft + drawW / 2 + printPanX + (wx - centerX) * scale;
-      const toSY = (wy) => drawTop + drawH / 2 + printPanY - (wy - centerY) * scale;
+      const toSY = (wy) => drawTop + drawH / 2 + printPanY - labelReserve / 2 - (wy - centerY) * scale;
 
       ctx.save();
       ctx.beginPath();
       ctx.rect(framePad + 2, framePad + 2, W - framePad * 2 - 4, drawBottom - framePad);
+      // Inverse transform (screen -> aligned world) used when dragging frames
+      const toWX = (sx) => centerX + (sx - (drawLeft + drawW / 2 + printPanX)) / scale;
+      const toWY = (sy) => centerY - (sy - (drawTop + drawH / 2 + printPanY - labelReserve / 2)) / scale;
+      if (!targetCanvas) {
+        printViewXform = { toWX, toWY, toSX, toSY, scale };
+        printFrameRects = [];
+      }
+
       // 1. Draw Rectangular Perpendicular Area Highlight Frames (when in Area Highlight Mode: Zone / Rig / Loop)
       if (isAreaMode && filteredPiles.length > 0) {
         // Scale frame padding strictly proportional to world coordinates (in meters)
@@ -6867,15 +6933,26 @@
             return { x: toSX(r.x), y: toSY(r.y) };
           });
           const pal = groupColorMap.get(k);
-          drawExpandedAreaHull(
+          const frameKey = `${printHighlightMode}|${k}`;
+          const ov = printFrameOverrides[frameKey];
+          const ovRect = ov ? {
+            rx: toSX(ov.x0),
+            ry: toSY(ov.y1),
+            rw: toSX(ov.x1) - toSX(ov.x0),
+            rh: toSY(ov.y0) - toSY(ov.y1)
+          } : null;
+          const isSel = !targetCanvas && !printIsPrinting && printFrameEditMode && printSelectedFrameKey === frameKey;
+          const frameRect = drawExpandedAreaHull(
             ctx,
             pts,
             padPx,
             pal.fill,
             pal.stroke,
             `${k} (${groupPiles.length} piles)`,
-            placedBadges
+            placedBadges,
+            { rect: ovRect, selected: isSel }
           );
+          if (frameRect && !targetCanvas) printFrameRects.push({ key: frameKey, ...frameRect });
         });
       }
 
@@ -7038,6 +7115,7 @@
         ctx.restore();
       }
 
+      if (!targetCanvas) drawFrameHandles(ctx);
       ctx.restore(); // End drawing clip
 
       // 5. Architectural Title Block & Dynamic Legend Footer inside Canvas
@@ -7172,8 +7250,95 @@
     const canvasPrintable = document.getElementById('canvasPrintableLayout');
     if (canvasPrintable) {
       canvasPrintable.style.cursor = 'grab';
+
+      // ---- Adjustable highlight frames (Edit Frames mode) ----
+      const HANDLE_CURSORS = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+      const getCanvasPos = (e) => {
+        const r = canvasPrintable.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+      const hitHandle = (rect, pos) => {
+        const h = getFrameHandlePoints(rect).find(p => Math.abs(p.x - pos.x) <= 7 && Math.abs(p.y - pos.y) <= 7);
+        return h ? h.id : null;
+      };
+      const hitFrame = (pos) => {
+        const inside = printFrameRects.filter(f => pos.x >= f.rx && pos.x <= f.rx + f.rw && pos.y >= f.ry && pos.y <= f.ry + f.rh);
+        if (!inside.length) return null;
+        const sel = inside.find(f => f.key === printSelectedFrameKey);
+        if (sel) return sel;
+        return inside.sort((a, b) => a.rw * a.rh - b.rw * b.rh)[0];
+      };
+      const handleFrameDrag = (e) => {
+        const d = printFrameDrag;
+        if (!d || !printViewXform) return;
+        const pos = getCanvasPos(e);
+        const dx = pos.x - d.startX;
+        const dy = pos.y - d.startY;
+        let x0 = d.rect.rx, y0 = d.rect.ry;
+        let x1 = d.rect.rx + d.rect.rw, y1 = d.rect.ry + d.rect.rh;
+        const MIN = 12;
+        if (d.mode === 'move') {
+          x0 += dx; x1 += dx; y0 += dy; y1 += dy;
+        } else {
+          const id = d.handleId;
+          if (id.includes('w')) x0 = Math.min(x0 + dx, x1 - MIN);
+          if (id.includes('e')) x1 = Math.max(x1 + dx, x0 + MIN);
+          if (id.includes('n')) y0 = Math.min(y0 + dy, y1 - MIN);
+          if (id.includes('s')) y1 = Math.max(y1 + dy, y0 + MIN);
+        }
+        const { toWX, toWY } = printViewXform;
+        printFrameOverrides[d.key] = { x0: toWX(x0), x1: toWX(x1), y0: toWY(y1), y1: toWY(y0) };
+        renderPrintableLayout();
+      };
+      canvasPrintable.addEventListener('mousemove', (e) => {
+        if (printFrameDrag || printDragState) return;
+        if (!printFrameEditMode) { canvasPrintable.style.cursor = 'grab'; return; }
+        const pos = getCanvasPos(e);
+        const sel = printFrameRects.find(f => f.key === printSelectedFrameKey);
+        const h = sel ? hitHandle(sel, pos) : null;
+        canvasPrintable.style.cursor = h ? HANDLE_CURSORS[h] : (hitFrame(pos) ? 'move' : 'grab');
+      });
+      canvasPrintable.addEventListener('dblclick', (e) => {
+        if (!printFrameEditMode) return;
+        const f = hitFrame(getCanvasPos(e));
+        if (f && printFrameOverrides[f.key]) {
+          delete printFrameOverrides[f.key];
+          renderPrintableLayout();
+          scheduleAutoSave();
+          showToast('Frame reset to automatic size');
+        }
+      });
+
       canvasPrintable.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
+        if (printFrameEditMode && printFrameRects.length) {
+          const pos = getCanvasPos(e);
+          const sel = printFrameRects.find(f => f.key === printSelectedFrameKey);
+          let mode = null, handleId = null, target = null;
+          if (sel) {
+            const h = hitHandle(sel, pos);
+            if (h) { mode = 'resize'; handleId = h; target = sel; }
+          }
+          if (!mode) {
+            const f = hitFrame(pos);
+            if (f) { mode = 'move'; target = f; printSelectedFrameKey = f.key; }
+          }
+          if (mode) {
+            printFrameDrag = {
+              mode, handleId, key: target.key,
+              startX: pos.x, startY: pos.y,
+              rect: { rx: target.rx, ry: target.ry, rw: target.rw, rh: target.rh }
+            };
+            canvasPrintable.style.cursor = mode === 'move' ? 'move' : HANDLE_CURSORS[handleId];
+            e.preventDefault();
+            renderPrintableLayout();
+            return;
+          }
+          if (printSelectedFrameKey) {
+            printSelectedFrameKey = null;
+            renderPrintableLayout();
+          }
+        }
         printDragState = {
           startX: e.clientX,
           startY: e.clientY,
@@ -7183,12 +7348,19 @@
         canvasPrintable.style.cursor = 'grabbing';
       });
       window.addEventListener('mousemove', (e) => {
+        if (printFrameDrag) { handleFrameDrag(e); return; }
         if (!printDragState) return;
         printPanX = printDragState.origPanX + (e.clientX - printDragState.startX);
         printPanY = printDragState.origPanY + (e.clientY - printDragState.startY);
         renderPrintableLayout();
       });
       window.addEventListener('mouseup', () => {
+        if (printFrameDrag) {
+          printFrameDrag = null;
+          scheduleAutoSave();
+          renderPrintableLayout();
+          return;
+        }
         if (!printDragState) return;
         printDragState = null;
         canvasPrintable.style.cursor = 'grab';
@@ -7246,6 +7418,39 @@
     ['chkPrintFootings', 'chkPrintGrids', 'chkPrintMarks'].forEach(id => {
       document.getElementById(id)?.addEventListener('change', () => renderPrintableLayout());
     });
+
+    document.getElementById('chkEditFrames')?.addEventListener('change', (e) => {
+      printFrameEditMode = e.target.checked;
+      if (!printFrameEditMode) printSelectedFrameKey = null;
+      const cv = document.getElementById('canvasPrintableLayout');
+      if (cv) cv.style.cursor = 'grab';
+      renderPrintableLayout();
+      if (printFrameEditMode) {
+        showToast(printHighlightMode.startsWith('AREA_')
+          ? 'Edit Frames ON: click a frame, drag handles to resize, drag inside to move, double-click to reset'
+          : 'Edit Frames ON: switch Highlight Mode to an Area mode (Zone / Rig / Loop) to adjust frames');
+      }
+    });
+
+    document.getElementById('btnResetFrames')?.addEventListener('click', () => {
+      const prefix = `${printHighlightMode}|`;
+      Object.keys(printFrameOverrides).forEach(k => { if (k.startsWith(prefix)) delete printFrameOverrides[k]; });
+      printSelectedFrameKey = null;
+      renderPrintableLayout();
+      scheduleAutoSave();
+      showToast('All frames in this grouping mode reset to automatic');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && printSelectedFrameKey) {
+        printSelectedFrameKey = null;
+        renderPrintableLayout();
+      }
+    });
+
+    // Hide frame handles while printing
+    window.addEventListener('beforeprint', () => { printIsPrinting = true; renderPrintableLayout(); });
+    window.addEventListener('afterprint', () => { printIsPrinting = false; renderPrintableLayout(); });
 
     document.getElementById('btnPrintFitView')?.addEventListener('click', () => {
       printZoom = 1.0;
