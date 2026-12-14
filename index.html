@@ -6557,13 +6557,11 @@
       const prevVal = printSelectedPeriod;
       sel.innerHTML = `<option value="ALL">All ${printIntervalType === 'WEEKLY' ? 'Weeks' : 'Months'}</option>` +
         sortedKeys.map(k => `<option value="${k}">${periodMap.get(k)}</option>`).join('');
-
-      if (sortedKeys.includes(prevVal)) {
+      if ([...sel.options].some(o => o.value === prevVal)) {
         sel.value = prevVal;
-        printSelectedPeriod = prevVal;
       } else {
-        sel.value = 'ALL';
         printSelectedPeriod = 'ALL';
+        sel.value = 'ALL';
       }
     }
 
@@ -6574,34 +6572,95 @@
         ? ((p.actualDate || p.planDate || '').trim())
         : ((p.planDate || '').trim());
       if (!refDate) return false;
-
       if (printIntervalType === 'WEEKLY') {
         const wk = getIsoWeekInfo(refDate);
-        return wk ? wk.weekKey === printSelectedPeriod : false;
+        return wk && wk.weekKey === printSelectedPeriod;
       }
       if (printIntervalType === 'MONTHLY') {
         const mo = getMonthInfo(refDate);
-        return mo ? mo.monthKey === printSelectedPeriod : false;
+        return mo && mo.monthKey === printSelectedPeriod;
       }
       return true;
     }
 
-    function drawExpandedAreaHull(ctx, screenPts, padPx, fillStyle, strokeStyle, labelText, labelSide = 'TOP') {
-      if (!screenPts || screenPts.length === 0) return;
+    function computeNonOverlappingRects(rawRects, desiredPadPx) {
+      // Computes axis-aligned bounding boxes and resolves any overlaps at all zoom levels
+      // by clamping padding to half the gap between adjacent group extents.
+      const items = rawRects.map((r, idx) => ({ ...r, idx }));
+      const pads = items.map(() => ({
+        left: desiredPadPx,
+        right: desiredPadPx,
+        top: desiredPadPx,
+        bottom: desiredPadPx
+      }));
 
-      // 1. Compute axis-aligned orthogonal (perpendicular) bounding box around all points in the group
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const pt of screenPts) {
-        if (pt.x < minX) minX = pt.x;
-        if (pt.x > maxX) maxX = pt.x;
-        if (pt.y < minY) minY = pt.y;
-        if (pt.y > maxY) maxY = pt.y;
+      // Iterative pairwise separation so frames never overlap when zoomed out
+      for (let pass = 0; pass < 4; pass++) {
+        for (let i = 0; i < items.length; i++) {
+          for (let j = i + 1; j < items.length; j++) {
+            const a = items[i];
+            const b = items[j];
+            const pa = pads[i];
+            const pb = pads[j];
+
+            const aL = a.minX - pa.left, aR = a.maxX + pa.right;
+            const aT = a.minY - pa.top, aB = a.maxY + pa.bottom;
+            const bL = b.minX - pb.left, bR = b.maxX + pb.right;
+            const bT = b.minY - pb.top, bB = b.maxY + pb.bottom;
+
+            const overlapX = Math.min(aR, bR) - Math.max(aL, bL);
+            const overlapY = Math.min(aB, bB) - Math.max(aT, bT);
+
+            if (overlapX > -2 && overlapY > -2) {
+              const gapX = Math.max(0, b.minX - a.maxX, a.minX - b.maxX);
+              const gapY = Math.max(0, b.minY - a.maxY, a.minY - b.maxY);
+
+              if (gapX >= gapY) {
+                const maxHalf = Math.max(1.5, (gapX - 2) / 2);
+                if (a.maxX <= b.minX) {
+                  pa.right = Math.min(pa.right, maxHalf);
+                  pb.left = Math.min(pb.left, maxHalf);
+                } else if (b.maxX <= a.minX) {
+                  pb.right = Math.min(pb.right, maxHalf);
+                  pa.left = Math.min(pa.left, maxHalf);
+                } else {
+                  pa.left = Math.min(pa.left, 2);
+                  pa.right = Math.min(pa.right, 2);
+                  pb.left = Math.min(pb.left, 2);
+                  pb.right = Math.min(pb.right, 2);
+                }
+              } else {
+                const maxHalf = Math.max(1.5, (gapY - 2) / 2);
+                if (a.maxY <= b.minY) {
+                  pa.bottom = Math.min(pa.bottom, maxHalf);
+                  pb.top = Math.min(pb.top, maxHalf);
+                } else if (b.maxY <= a.minY) {
+                  pb.bottom = Math.min(pb.bottom, maxHalf);
+                  pa.top = Math.min(pa.top, maxHalf);
+                } else {
+                  pa.top = Math.min(pa.top, 2);
+                  pa.bottom = Math.min(pa.bottom, 2);
+                  pb.top = Math.min(pb.top, 2);
+                  pb.bottom = Math.min(pb.bottom, 2);
+                }
+              }
+            }
+          }
+        }
       }
 
-      const rx = minX - padPx;
-      const ry = minY - padPx;
-      const rw = Math.max(12, (maxX - minX) + padPx * 2);
-      const rh = Math.max(12, (maxY - minY) + padPx * 2);
+      return items.map((it, i) => {
+        const p = pads[i];
+        const rx = it.minX - p.left;
+        const ry = it.minY - p.top;
+        const rw = Math.max(4, (it.maxX - it.minX) + p.left + p.right);
+        const rh = Math.max(4, (it.maxY - it.minY) + p.top + p.bottom);
+        return { ...it, rx, ry, rw, rh };
+      });
+    }
+
+    function drawExpandedAreaHull(ctx, rectBox, fillStyle, strokeStyle, labelText, placedBadges = []) {
+      const { rx, ry, rw, rh } = rectBox;
 
       ctx.save();
       // Draw crisp perpendicular rectangular highlight frame
@@ -6609,46 +6668,73 @@
       ctx.fillRect(rx, ry, rw, rh);
 
       ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.setLineDash([7, 4]);
       ctx.strokeRect(rx, ry, rw, rh);
       ctx.setLineDash([]);
 
-      // 2. Place group callout badge cleanly OUTSIDE the highlight frame with a leader stem
+      // Place group label directly UNDER the highlighted zone
       ctx.font = 'bold 11px Inter, sans-serif';
       const tw = ctx.measureText(labelText).width;
       const bw = tw + 16;
       const bh = 22;
-      const stemLen = 10;
+      const stemLen = 8;
 
       const cx = rx + rw / 2;
-      const bx = cx - bw / 2;
-      const isBottom = labelSide === 'BOTTOM';
-      const by = isBottom ? (ry + rh + stemLen) : (ry - stemLen - bh);
-      const lineStartY = isBottom ? (ry + rh) : ry;
-      const lineEndY = isBottom ? by : (by + bh);
+      const bottomY = ry + rh;
 
-      // Leader connector line from rectangle border to external label badge
+      // Primary candidate: centered directly underneath the highlighted zone, with horizontal/vertical fallbacks below
+      const candidates = [
+        { bx: cx - bw / 2, by: bottomY + stemLen, ax: cx, ay: bottomY, tx: cx, ty: bottomY + stemLen },
+        { bx: rx, by: bottomY + stemLen, ax: Math.min(rx + rw, rx + bw / 2), ay: bottomY, tx: Math.min(rx + rw, rx + bw / 2), ty: bottomY + stemLen },
+        { bx: rx + rw - bw, by: bottomY + stemLen, ax: Math.max(rx, rx + rw - bw / 2), ay: bottomY, tx: Math.max(rx, rx + rw - bw / 2), ty: bottomY + stemLen },
+        { bx: cx - bw / 2, by: bottomY + stemLen + bh + 5, ax: cx, ay: bottomY, tx: cx, ty: bottomY + stemLen + bh + 5 }
+      ];
+
+      const overlapsExisting = (cand) => {
+        const pad = 4;
+        return placedBadges.some(b =>
+          cand.bx - pad < b.bx + b.bw &&
+          cand.bx + bw + pad > b.bx &&
+          cand.by - pad < b.by + b.bh &&
+          cand.by + bh + pad > b.by
+        );
+      };
+
+      let chosen = candidates.find(c => !overlapsExisting(c));
+      if (!chosen) {
+        chosen = { ...candidates[0] };
+        let safety = 0;
+        while (overlapsExisting(chosen) && safety < 14) {
+          chosen.by += (bh + 5);
+          chosen.ty = chosen.by;
+          safety++;
+        }
+      }
+
+      placedBadges.push({ bx: chosen.bx, by: chosen.by, bw, bh });
+
+      // Leader connector line from bottom border of highlight frame to external label badge underneath
       ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(cx, lineStartY);
-      ctx.lineTo(cx, lineEndY);
+      ctx.moveTo(chosen.ax, chosen.ay);
+      ctx.lineTo(chosen.tx, chosen.ty);
       ctx.stroke();
 
-      // External callout pill
+      // External callout pill underneath zone
       ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, 6);
+      ctx.roundRect(chosen.bx, chosen.by, bw, bh, 6);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(labelText, cx, by + bh / 2);
+      ctx.fillText(labelText, chosen.bx + bw / 2, chosen.by + bh / 2);
       ctx.restore();
     }
 
@@ -6822,25 +6908,46 @@
       ctx.save();
       ctx.beginPath();
       ctx.rect(framePad + 2, framePad + 2, W - framePad * 2 - 4, drawBottom - framePad);
-      // 1. Draw Rectangular Perpendicular Area Highlight Frames (when in Area Highlight Mode: Zone / Rig / Loop)
+      ctx.clip();
+
+      // 1. Draw Non-Overlapping Rectangular Area Highlight Frames with Labels Underneath
       if (isAreaMode && filteredPiles.length > 0) {
-        const padPx = Math.max(14, scale * 1.15);
-        groupKeys.forEach((k, idx) => {
+        const desiredPadPx = Math.max(4, scale * 0.75);
+        const placedBadges = [];
+
+        const rawGroupRects = groupKeys.map((k) => {
           const groupPiles = filteredPiles.filter(p => getGroupKey(p) === k);
-          const pts = groupPiles.map(p => {
+          let gMinX = Infinity, gMaxX = -Infinity, gMinY = Infinity, gMaxY = -Infinity;
+          for (const p of groupPiles) {
             const r = rotate2D(p.x, p.y, alignAngleRad);
-            return { x: toSX(r.x), y: toSY(r.y) };
-          });
-          const pal = groupColorMap.get(k);
-          const labelSide = idx % 2 === 0 ? 'TOP' : 'BOTTOM';
+            const sx = toSX(r.x);
+            const sy = toSY(r.y);
+            const rPx = Math.max(3.6, (p.width * scale) / 2);
+            if (sx - rPx < gMinX) gMinX = sx - rPx;
+            if (sx + rPx > gMaxX) gMaxX = sx + rPx;
+            if (sy - rPx < gMinY) gMinY = sy - rPx;
+            if (sy + rPx > gMaxY) gMaxY = sy + rPx;
+          }
+          return {
+            key: k,
+            count: groupPiles.length,
+            minX: gMinX,
+            maxX: gMaxX,
+            minY: gMinY,
+            maxY: gMaxY
+          };
+        });
+
+        const resolvedRects = computeNonOverlappingRects(rawGroupRects, desiredPadPx);
+        resolvedRects.forEach((box) => {
+          const pal = groupColorMap.get(box.key);
           drawExpandedAreaHull(
             ctx,
-            pts,
-            padPx,
+            box,
             pal.fill,
             pal.stroke,
-            `${k} (${groupPiles.length} piles)`,
-            labelSide
+            `${box.key} (${box.count} piles)`,
+            placedBadges
           );
         });
       }
