@@ -31,6 +31,43 @@
       width: 100%;
       height: 100%;
     }
+    @media print {
+      @page {
+        size: A3 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body > header,
+      body > section,
+      main > section:not(#printableLayoutSection),
+      #toastBox {
+        display: none !important;
+      }
+      main {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printableLayoutSection {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #printableCanvasWrapper {
+        height: 185mm !important;
+        border: 1.5px solid #0f172a !important;
+      }
+    }
   </style>
   <script type="importmap">
     {
@@ -931,6 +968,129 @@
         </div>
       </aside>
     </section>
+
+    <!-- New Section: Printable 2D Overall Pile Layout Plan -->
+    <section id="printableLayoutSection" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col gap-3">
+      <!-- Header & Print Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="font-bold text-base sm:text-lg text-slate-900">
+              Printable 2D Overall Pile Layout Plan
+            </h2>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Combined Layout · Group Highlighting · Individual Progress
+            </span>
+          </div>
+          <p id="printLayoutSubtitle" class="text-xs text-slate-500 mt-0.5">
+            PMFAT New Building Phase 2 Construction — Overall Square & Spun Pile Layout Drawing
+          </p>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <button id="btnPrintLayout" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-2xs transition inline-flex items-center gap-1.5" title="Open browser print dialog formatted for A3/A4 Landscape">
+            <span>🖨️ Print Layout Plan</span>
+          </button>
+          <button id="btnDownloadLayoutPng" type="button" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-2xs transition inline-flex items-center gap-1.5" title="Download high-resolution PNG drawing with title block and legend">
+            <span>🖼️ Save High-Res PNG</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter & Highlight Controls Bar -->
+      <div class="no-print bg-slate-50 rounded-xl border border-slate-200 p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 text-xs">
+        <!-- 1. Highlight Mode -->
+        <div class="xl:col-span-3 flex flex-col gap-1">
+          <label for="printHighlightMode" class="font-bold text-slate-700 text-[11px] uppercase tracking-wider">
+            1. Highlight & Grouping Mode
+          </label>
+          <select id="printHighlightMode" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-600">
+            <option value="AREA_ZONE">Area Highlight: By Zone</option>
+            <option value="AREA_RIG">Area Highlight: By Rig</option>
+            <option value="AREA_LOOP">Area Highlight: By Loop</option>
+            <option value="PROGRESS">Individual Progress (Driven vs Not Driven)</option>
+            <option value="SCHEDULE">Individual Schedule Variance (On Plan / Delayed / Ahead)</option>
+            <option value="TYPE">By Pile Type (Spun vs Square)</option>
+          </select>
+        </div>
+
+        <!-- 2. Pile Type Filter -->
+        <div class="xl:col-span-3 flex flex-col gap-1">
+          <span class="font-bold text-slate-700 text-[11px] uppercase tracking-wider">
+            2. Pile Type Filter (Combined / Single)
+          </span>
+          <div class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-white">
+            <button type="button" data-print-pile-type="ALL" class="flex-1 py-1 px-2 rounded-md text-[11px] font-bold bg-indigo-600 text-white transition">
+              Both (All)
+            </button>
+            <button type="button" data-print-pile-type="SPUN" class="flex-1 py-1 px-2 rounded-md text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition">
+              Spun Only
+            </button>
+            <button type="button" data-print-pile-type="SQUARE" class="flex-1 py-1 px-2 rounded-md text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition">
+              Square Only
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Progress Interval Filter (Weekly / Monthly) -->
+        <div class="xl:col-span-4 flex flex-col gap-1">
+          <span class="font-bold text-slate-700 text-[11px] uppercase tracking-wider">
+            3. Individual Progress Interval Filter
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-white">
+              <button type="button" data-print-interval="ALL" class="px-2 py-1 rounded-md text-[11px] font-bold bg-teal-600 text-white transition">
+                All Time
+              </button>
+              <button type="button" data-print-interval="WEEKLY" class="px-2 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition">
+                Weekly
+              </button>
+              <button type="button" data-print-interval="MONTHLY" class="px-2 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition">
+                Monthly
+              </button>
+            </div>
+            <select id="printPeriodSelect" disabled class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white disabled:bg-slate-100 disabled:text-slate-400 text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-600">
+              <option value="ALL">All Periods</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4. Drawing Annotations & Zoom -->
+        <div class="xl:col-span-2 flex flex-col gap-1">
+          <span class="font-bold text-slate-700 text-[11px] uppercase tracking-wider">
+            4. Drawing Display
+          </span>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
+              <input id="chkPrintFootings" type="checkbox" checked class="rounded text-indigo-600" />
+              <span>Caps</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
+              <input id="chkPrintGrids" type="checkbox" checked class="rounded text-indigo-600" />
+              <span>Grids</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
+              <input id="chkPrintMarks" type="checkbox" class="rounded text-indigo-600" />
+              <span>IDs</span>
+            </label>
+            <button id="btnPrintFitView" type="button" class="ml-auto px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-[11px]">
+              Fit
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group Summary Badges & Dynamic Count Breakdown -->
+      <div id="printGroupSummaryBar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl border border-slate-200 px-3 py-2 text-xs">
+        <div id="printGroupBadgesList" class="flex flex-wrap items-center gap-2"></div>
+        <div id="printTotalCountsBadge" class="font-bold text-slate-800 whitespace-nowrap"></div>
+      </div>
+
+      <!-- Printable 2D Drawing Sheet Canvas -->
+      <div id="printableCanvasWrapper" class="relative h-[540px] sm:h-[620px] bg-white rounded-xl border-2 border-slate-300 overflow-hidden">
+        <canvas id="canvasPrintableLayout"></canvas>
+      </div>
+    </section>
   </main>
 
   <!-- Autocomplete Datalists for Zone, Rig & Loop -->
@@ -961,6 +1121,16 @@
     let tool3dMode = 'ORBIT';
     let progressViewMode = 'TYPE';
     let chartViewMode = 'WEEKLY';
+
+    // Printable 2D Overall Pile Layout Plan State
+    let printHighlightMode = 'AREA_ZONE'; // 'AREA_ZONE' | 'AREA_RIG' | 'AREA_LOOP' | 'PROGRESS' | 'SCHEDULE' | 'TYPE'
+    let printPileTypeFilter = 'ALL';      // 'ALL' | 'SPUN' | 'SQUARE'
+    let printIntervalType = 'ALL';        // 'ALL' | 'WEEKLY' | 'MONTHLY'
+    let printSelectedPeriod = 'ALL';
+    let printZoom = 1.0;
+    let printPanX = 0;
+    let printPanY = 0;
+    let printDragState = null;
 
     let pan2dX = 0;
     let pan2dY = 0;
@@ -4126,6 +4296,7 @@
       renderTable();
       render2DCanvas();
       update3DHighlight();
+      renderPrintableLayout();
     }
 
     function updateProgressSummaryDashboard() {
@@ -4525,6 +4696,7 @@
       renderWeeklyScheduleTable();
       renderPileSCurve();
       updateExecutivePileSummary();
+      renderPrintableLayout();
     }
 
     // =========================================================================
@@ -5671,773 +5843,773 @@
     // 2D Tool Switcher (Box Select vs Pan View vs Move Grids vs Revise/Move Pile)
     function set2DTool(mode) {
       tool2dMode = mode;
-      const btnBox = document.getElementById('btn2dToolBox');
-      const btnPan = document.getElementById('btn2dToolPan');
-      const btnGrid = document.getElementById('btn2dToolGrid');
-      const btnMoveEl = document.getElementById('btn2dToolMoveEl');
-
-      btnBox.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
-      btnPan.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
-      btnMoveEl.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
-      btnGrid.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition';
-
-      if (mode === 'BOX') {
-        btnBox.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-600 text-white transition';
-        canvas2d.style.cursor = 'crosshair';
-      } else if (mode === 'GRID') {
-        btnGrid.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500 text-slate-950 border border-amber-400 transition';
-        canvas2d.style.cursor = 'move';
-        showToast('Move Grids Mode: Drag any grid line or bubble in 2D Plan');
-      } else if (mode === 'MOVE_EL') {
-        btnMoveEl.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-600 text-white transition';
-        canvas2d.style.cursor = 'move';
-        showToast('Revise / Move Pile Mode: Drag any pile or footing in 2D Plan to update X/Y');
-      } else {
-        btnPan.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white transition';
-        canvas2d.style.cursor = 'grab';
-      }
-    }
-    document.getElementById('btn2dToolBox').addEventListener('click', () => set2DTool('BOX'));
-    document.getElementById('btn2dToolPan').addEventListener('click', () => set2DTool('PAN'));
-    document.getElementById('btn2dToolMoveEl').addEventListener('click', () => set2DTool('MOVE_EL'));
-    document.getElementById('btn2dToolGrid').addEventListener('click', () => {
-      set2DTool(tool2dMode === 'GRID' ? 'BOX' : 'GRID');
+    window.addEventListener('resize', () => {
+      resize3D();
+      render2DCanvas();
+      renderPileSCurve();
+      renderPrintableLayout();
     });
+    resize3D();
 
-    // 3D Tool Switcher (Free Orbit vs Free Pan vs Box Select) & Camera Presets
-    function set3DTool(mode) {
-      tool3dMode = mode;
-      const btnOrbit = document.getElementById('btn3dToolOrbit');
-      const btnPan = document.getElementById('btn3dToolPan');
-      const btnBox = document.getElementById('btn3dToolBox');
+    // =========================================================================
+    // 11. PRINTABLE 2D OVERALL PILE LAYOUT PLAN (GROUP HIGHLIGHTING & PROGRESS)
+    // =========================================================================
+    const PRINT_AREA_PALETTE = [
+      { fill: 'rgba(13, 148, 136, 0.16)', stroke: '#0d9488', dot: '#0f766e', badgeBg: 'bg-teal-50 text-teal-800 border-teal-300' },
+      { fill: 'rgba(2, 132, 199, 0.16)', stroke: '#0284c7', dot: '#0369a1', badgeBg: 'bg-sky-50 text-sky-800 border-sky-300' },
+      { fill: 'rgba(217, 119, 6, 0.16)', stroke: '#d97706', dot: '#b45309', badgeBg: 'bg-amber-50 text-amber-800 border-amber-300' },
+      { fill: 'rgba(124, 58, 237, 0.16)', stroke: '#7c3aed', dot: '#6d28d9', badgeBg: 'bg-violet-50 text-violet-800 border-violet-300' },
+      { fill: 'rgba(225, 29, 72, 0.15)', stroke: '#e11d48', dot: '#be123c', badgeBg: 'bg-rose-50 text-rose-800 border-rose-300' },
+      { fill: 'rgba(5, 150, 105, 0.16)', stroke: '#059669', dot: '#047857', badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-300' },
+      { fill: 'rgba(234, 88, 12, 0.16)', stroke: '#ea580c', dot: '#c2410c', badgeBg: 'bg-orange-50 text-orange-800 border-orange-300' },
+      { fill: 'rgba(79, 70, 229, 0.16)', stroke: '#4f46e5', dot: '#4338ca', badgeBg: 'bg-indigo-50 text-indigo-800 border-indigo-300' }
+    ];
 
-      btnOrbit.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
-      btnPan.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
-      btnBox.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition';
-
-      if (mode === 'ORBIT') {
-        btnOrbit.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white transition';
-        controls.enabled = true;
-        controls.mouseButtons = {
-          LEFT: THREE.MOUSE.ROTATE,
-          MIDDLE: THREE.MOUSE.DOLLY,
-          RIGHT: THREE.MOUSE.PAN
-        };
-        canvas3d.style.cursor = 'grab';
-      } else if (mode === 'PAN') {
-        btnPan.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-600 text-white transition';
-        controls.enabled = true;
-        controls.mouseButtons = {
-          LEFT: THREE.MOUSE.PAN,
-          MIDDLE: THREE.MOUSE.DOLLY,
-          RIGHT: THREE.MOUSE.ROTATE
-        };
-        canvas3d.style.cursor = 'move';
-      } else {
-        btnBox.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-600 text-white transition';
-        controls.enabled = false;
-        canvas3d.style.cursor = 'crosshair';
-      }
-    }
-    document.getElementById('btn3dToolOrbit').addEventListener('click', () => set3DTool('ORBIT'));
-    document.getElementById('btn3dToolPan').addEventListener('click', () => set3DTool('PAN'));
-    document.getElementById('btn3dToolBox').addEventListener('click', () => set3DTool('BOX'));
-
-    document.getElementById('btnCamIso').addEventListener('click', () => set3dCameraPreset('ISO'));
-    document.getElementById('btnCamTop').addEventListener('click', () => set3dCameraPreset('TOP'));
-    document.getElementById('btnCamFront').addEventListener('click', () => set3dCameraPreset('FRONT'));
-    document.getElementById('btnCamSide').addEventListener('click', () => set3dCameraPreset('SIDE'));
-    document.getElementById('btnCamBottom').addEventListener('click', () => set3dCameraPreset('BOTTOM'));
-    document.getElementById('btnCamFocusSelected').addEventListener('click', focus3dOnSelection);
-    document.getElementById('btnCamFitAll').addEventListener('click', () => set3dCameraPreset('ISO'));
-
-    // Clear Selection Buttons
-    document.getElementById('btnClearSelection').addEventListener('click', () => setSelection([], false));
-    document.getElementById('btnBatchDeselect').addEventListener('click', () => setSelection([], false));
-
-    // Select All Visible Checkbox
-    document.getElementById('chkSelectAllVisible').addEventListener('change', (e) => {
-      const visibleRows = getFilteredElements();
-      if (e.target.checked) {
-        const merged = new Set([...selectedIds, ...visibleRows.map(r => r.id)]);
-        setSelection([...merged], false);
-      } else {
-        const next = new Set(selectedIds);
-        visibleRows.forEach(r => next.delete(r.id));
-        setSelection([...next], false);
-      }
-    });
-
-    // Apply Batch Edit Changes (including Pile Length & Revision Tag)
-    document.getElementById('btnApplyBatch').addEventListener('click', () => {
-      if (selectedIds.size === 0) return;
-
-      pushUndoSnapshot(`Batch Edit (${selectedIds.size} Elements)`);
-      const newZone = document.getElementById('batchZone').value.trim();
-      const newRig = document.getElementById('batchRig').value.trim();
-      const newPlanDate = document.getElementById('batchPlanDate').value.trim();
-      const newActualDate = document.getElementById('batchActualDate').value.trim();
-      const newLenStr = document.getElementById('batchLength').value.trim();
-      const newRevTag = document.getElementById('batchRevTag').value.trim();
-      const newLoop = document.getElementById('batchLoop').value.trim();
-      const newStatus = document.getElementById('batchStatus').value;
-      const newNotes = document.getElementById('batchNotes').value.trim();
-
-      const parsedLen = newLenStr ? parseFloat(newLenStr) : NaN;
-      const hasValidLen = !Number.isNaN(parsedLen) && parsedLen > 0;
-
-      let updatedCount = 0;
-      for (const el of allElements) {
-        if (!selectedIds.has(el.id)) continue;
-        if (newZone) el.zone = newZone;
-        if (newRig) el.rig = newRig;
-        if (newPlanDate) {
-          el.planDate = newPlanDate;
-          el.workDate = newPlanDate;
-        }
-        if (newActualDate) {
-          el.actualDate = newActualDate;
-          if (!newStatus) el.status = 'Completed';
-        }
-        if (hasValidLen) {
-          const oldH = el.lengthOrThick || parsedLen;
-          const topZ = el.z + oldH / 2;
-          el.lengthOrThick = parsedLen;
-          el.z = Number((topZ - parsedLen / 2).toFixed(3));
-          el.volume = computeElementVolumeFromDims(el.category, el.isCircular, el.width, el.depth, parsedLen);
-        }
-        if (newRevTag) el.revTag = newRevTag;
-        if (newLoop) el.loop = newLoop;
-        if (newStatus) el.status = newStatus;
-        if (newNotes) el.notes = newNotes;
-        updatedCount++;
-      }
-
-      document.getElementById('batchZone').value = '';
-      document.getElementById('batchRig').value = '';
-      document.getElementById('batchPlanDate').value = '';
-      document.getElementById('batchActualDate').value = '';
-      document.getElementById('batchLength').value = '';
-      document.getElementById('batchRevTag').value = '';
-      document.getElementById('batchLoop').value = '';
-      document.getElementById('batchStatus').value = '';
-      document.getElementById('batchNotes').value = '';
-
-      refreshKPIsAndZones();
-      if (hasValidLen) rebuild3DScene();
-      refreshSelectionUI(false);
-      scheduleAutoSave();
-      showToast(`Updated ${updatedCount} selected elements`);
-    });
-
-    // Duplicate Selected Elements (Batch or Single)
-    function duplicateSelectedElements() {
-      if (selectedIds.size === 0) return;
-      pushUndoSnapshot(`Duplicate (${selectedIds.size} Elements)`);
-      const newIds = [];
-      let idx = 1;
-      for (const el of [...allElements]) {
-        if (!selectedIds.has(el.id)) continue;
-        const clone = JSON.parse(JSON.stringify(el));
-        clone.id = `REV-${Date.now()}-${idx++}-${Math.floor(Math.random() * 1000)}`;
-        clone.mark = `${el.mark}-R1`;
-        clone.x = Number((el.x + 1.2).toFixed(3));
-        clone.y = Number((el.y + 1.2).toFixed(3));
-        clone.revTag = 'Rev.1';
-        allElements.push(clone);
-        newIds.push(clone.id);
-      }
-      refreshKPIsAndZones();
-      rebuild3DScene();
-      setSelection(newIds, true);
-      scheduleAutoSave();
-      showToast(`Duplicated ${newIds.length} revised element(s) (+1.2m offset)`);
+    function getMonthInfo(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+      const [yStr, mStr] = dateStr.split('-');
+      const mIdx = parseInt(mStr, 10) - 1;
+      if (mIdx < 0 || mIdx > 11) return null;
+      return {
+        monthKey: `${yStr}-${mStr}`,
+        label: `${SHORT_MONTHS[mIdx]} ${yStr}`
+      };
     }
 
-    document.getElementById('btnDuplicateElement').addEventListener('click', duplicateSelectedElements);
-    document.getElementById('btnBatchDuplicate').addEventListener('click', duplicateSelectedElements);
+    function updatePrintPeriodOptions() {
+      const sel = document.getElementById('printPeriodSelect');
+      if (!sel) return;
 
-    // Two-step inline Delete Selected Elements (No window.confirm)
-    function handleDeleteSelectedClick(btnEl) {
-      if (selectedIds.size === 0) return;
-      if (!pendingDeleteArmed) {
-        pendingDeleteArmed = true;
-        btnEl.textContent = `Confirm (${selectedIds.size})?`;
-        if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
-        pendingDeleteTimer = setTimeout(() => {
-          resetDeleteConfirmationState();
-        }, 3500);
+      if (printIntervalType === 'ALL') {
+        sel.disabled = true;
+        sel.innerHTML = `<option value="ALL">All Periods (Cumulative)</option>`;
+        printSelectedPeriod = 'ALL';
         return;
       }
 
-      const delCount = selectedIds.size;
-      pushUndoSnapshot(`Delete (${delCount} Elements)`);
-      allElements = allElements.filter(el => !selectedIds.has(el.id));
-      resetDeleteConfirmationState();
-      setSelection([], false);
-      refreshKPIsAndZones();
-      rebuild3DScene();
-      render2DCanvas();
-      scheduleAutoSave();
-      showToast(`Deleted ${delCount} element(s) from model`);
+      sel.disabled = false;
+      const piles = allElements.filter(e => e.category === 'PILE');
+      const periodMap = new Map();
+
+      for (const p of piles) {
+        const dates = [(p.planDate || '').trim(), (p.actualDate || '').trim()].filter(Boolean);
+        for (const d of dates) {
+          if (printIntervalType === 'WEEKLY') {
+            const wk = getIsoWeekInfo(d);
+            if (wk && !periodMap.has(wk.weekKey)) {
+              periodMap.set(wk.weekKey, `${wk.shortLabel} (${wk.rangeLabel})`);
+            }
+          } else if (printIntervalType === 'MONTHLY') {
+            const mo = getMonthInfo(d);
+            if (mo && !periodMap.has(mo.monthKey)) {
+              periodMap.set(mo.monthKey, mo.label);
+            }
+          }
+        }
+      }
+
+      const sortedKeys = [...periodMap.keys()].sort();
+      const prevVal = printSelectedPeriod;
+      sel.innerHTML = `<option value="ALL">All ${printIntervalType === 'WEEKLY' ? 'Weeks' : 'Months'}</option>` +
+        sortedKeys.map(k => `<option value="${k}">${periodMap.get(k)}</option>`).join('');
+
+      if (sortedKeys.includes(prevVal)) {
+        sel.value = prevVal;
+        printSelectedPeriod = prevVal;
+      } else {
+        sel.value = 'ALL';
+        printSelectedPeriod = 'ALL';
+      }
     }
 
-    document.getElementById('btnDeleteElement').addEventListener('click', (e) => handleDeleteSelectedClick(e.currentTarget));
-    document.getElementById('btnBatchDelete').addEventListener('click', (e) => handleDeleteSelectedClick(e.currentTarget));
+    function isPileInSelectedPrintPeriod(p) {
+      if (printIntervalType === 'ALL' || printSelectedPeriod === 'ALL') return true;
+      const isDriven = p.status === 'Completed' || Boolean((p.actualDate || '').trim());
+      const refDate = isDriven
+        ? ((p.actualDate || p.planDate || '').trim())
+        : ((p.planDate || '').trim());
+      if (!refDate) return false;
 
-    // Add New Pile / Foundation Creator Bar Controls
-    document.getElementById('btnOpenNewPileModal').addEventListener('click', () => {
-      const bar = document.getElementById('newPileCreatorBar');
-      bar.classList.toggle('hidden');
-      if (!bar.classList.contains('hidden')) {
-        const { cx, cy } = getModelPlanCenter();
-        document.getElementById('newElX').value = cx.toFixed(2);
-        document.getElementById('newElY').value = cy.toFixed(2);
-        document.getElementById('newElMark').value = `P-REV-${allElements.length + 1}`;
+      if (printIntervalType === 'WEEKLY') {
+        const wk = getIsoWeekInfo(refDate);
+        return wk ? wk.weekKey === printSelectedPeriod : false;
       }
-    });
-    document.getElementById('btnCloseNewPileCreator').addEventListener('click', () => {
-      document.getElementById('newPileCreatorBar').classList.add('hidden');
-    });
-    document.getElementById('newElType').addEventListener('change', (e) => {
-      const t = e.target.value;
-      if (t === 'SPUN') {
-        document.getElementById('newElWidthMm').value = 600;
-        document.getElementById('newElDepthMm').value = 600;
-        document.getElementById('newElLen').value = 31.80;
-      } else if (t === 'SQUARE') {
-        document.getElementById('newElWidthMm').value = 400;
-        document.getElementById('newElDepthMm').value = 400;
-        document.getElementById('newElLen').value = 31.80;
-      } else if (t === 'FOOTING') {
-        document.getElementById('newElWidthMm').value = 3800;
-        document.getElementById('newElDepthMm').value = 3800;
-        document.getElementById('newElLen').value = 1.35;
-      } else {
-        document.getElementById('newElWidthMm').value = 3200;
-        document.getElementById('newElDepthMm').value = 3200;
-        document.getElementById('newElLen').value = 0.65;
+      if (printIntervalType === 'MONTHLY') {
+        const mo = getMonthInfo(refDate);
+        return mo ? mo.monthKey === printSelectedPeriod : false;
       }
-    });
+      return true;
+    }
 
-    document.getElementById('btnConfirmAddNewEl').addEventListener('click', () => {
-      const typeVal = document.getElementById('newElType').value;
-      const mark = document.getElementById('newElMark').value.trim() || `EL-${allElements.length + 1}`;
-      const x = parseFloat(document.getElementById('newElX').value) || 0;
-      const y = parseFloat(document.getElementById('newElY').value) || 0;
-      const len = Math.max(0.1, parseFloat(document.getElementById('newElLen').value) || 1);
-      const wM = Math.max(0.1, (parseFloat(document.getElementById('newElWidthMm').value) || 600) / 1000);
-      const dM = typeVal === 'SPUN'
-        ? wM
-        : Math.max(0.1, (parseFloat(document.getElementById('newElDepthMm').value) || 600) / 1000);
-      const zone = document.getElementById('newElZone').value.trim() || 'Zone-A';
-      const rig = document.getElementById('newElRig').value.trim() || 'RIG-01';
-      const planDate = document.getElementById('newElPlanDate').value || '2026-12-07';
+    function computeConvexHull(points) {
+      if (points.length <= 2) return points;
+      const pts = [...points].sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x));
+      const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 
-      let category = 'PILE';
-      let categoryLabel = 'Spun Pile';
-      let subType = 'Spun Pile';
-      let ifcClass = 'IFCPILE';
-      let isCircular = true;
-      let centerZ = -1.35 - len / 2;
-
-      if (typeVal === 'SQUARE') {
-        categoryLabel = 'Square Pile';
-        subType = 'Square Pile';
-        isCircular = false;
-      } else if (typeVal === 'FOOTING') {
-        category = 'FOOTING';
-        categoryLabel = 'Footing';
-        subType = 'Footing / Pile Cap';
-        ifcClass = 'IFCFOOTING';
-        isCircular = false;
-        centerZ = -len / 2;
-      } else if (typeVal === 'DROPPANEL') {
-        category = 'DROPPANEL';
-        categoryLabel = 'Drop Panel';
-        subType = 'Drop Panel';
-        ifcClass = 'IFCSLAB';
-        isCircular = false;
-        centerZ = -len / 2;
-      }
-
-      const vol = computeElementVolumeFromDims(category, isCircular, wM, dM, len);
-      const sectionText = isCircular
-        ? `Ø${Math.round(wM * 1000)} mm`
-        : `${Math.round(wM * 1000)} × ${Math.round(dM * 1000)} mm`;
-
-      const newEl = normalizeElementScheduleFields({
-        id: `NEW-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        mark,
-        category,
-        categoryLabel,
-        subType,
-        ifcClass,
-        familyType: `${categoryLabel}_Revised_${sectionText}`,
-        zone,
-        rig,
-        workDate: planDate,
-        planDate,
-        actualDate: '',
-        revTag: 'Rev.1',
-        loop: '',
-        notes: 'Added in revision',
-        x,
-        y,
-        z: Number(centerZ.toFixed(3)),
-        yawRad: alignAngleRad ? -alignAngleRad : 0,
-        width: wM,
-        depth: dM,
-        lengthOrThick: len,
-        volume: vol,
-        isCircular,
-        sectionText,
-        status: 'Pending',
-        props: {
-          'Revision.Source': 'Added manually in BIM Inspector',
-          'Dimensions.Volume': vol
+      const lower = [];
+      for (const p of pts) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+          lower.pop();
         }
+        lower.push(p);
+      }
+
+      const upper = [];
+      for (let i = pts.length - 1; i >= 0; i--) {
+        const p = pts[i];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+          upper.pop();
+        }
+        upper.push(p);
+      }
+
+      upper.pop();
+      lower.pop();
+      return lower.concat(upper);
+    }
+
+    function drawExpandedAreaHull(ctx, screenPts, padPx, fillStyle, strokeStyle, labelText) {
+      if (!screenPts || screenPts.length === 0) return;
+
+      const expandedPts = [];
+      for (const pt of screenPts) {
+        expandedPts.push({ x: pt.x - padPx, y: pt.y - padPx });
+        expandedPts.push({ x: pt.x + padPx, y: pt.y - padPx });
+        expandedPts.push({ x: pt.x + padPx, y: pt.y + padPx });
+        expandedPts.push({ x: pt.x - padPx, y: pt.y + padPx });
+      }
+
+      const hull = computeConvexHull(expandedPts);
+      if (hull.length < 3) return;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(hull[0].x, hull[0].y);
+      for (let i = 1; i < hull.length; i++) {
+        ctx.lineTo(hull[i].x, hull[i].y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw group callout badge at centroid
+      let sumX = 0, sumY = 0;
+      for (const pt of screenPts) {
+        sumX += pt.x;
+        sumY += pt.y;
+      }
+      const cx = sumX / screenPts.length;
+      const cy = sumY / screenPts.length;
+
+      ctx.font = 'bold 11px Inter, sans-serif';
+      const tw = ctx.measureText(labelText).width;
+      const bw = tw + 16;
+      const bh = 22;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, cx, cy);
+      ctx.restore();
+    }
+
+    function renderPrintableLayout(targetCanvas = null, customW = null, customH = null) {
+      const canvas = targetCanvas || document.getElementById('canvasPrintableLayout');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      let W = customW;
+      let H = customH;
+      if (!W || !H) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, rect.width);
+        H = Math.max(300, rect.height);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // White architectural sheet background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // Outer CAD border frame
+      const framePad = 14;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(framePad, framePad, W - framePad * 2, H - framePad * 2);
+
+      // Filter piles by Pile Type (ALL / SPUN / SQUARE)
+      const allPiles = allElements.filter(e => e.category === 'PILE');
+      const filteredPiles = allPiles.filter(p => {
+        if (printPileTypeFilter === 'SPUN') return p.subType !== 'Square Pile';
+        if (printPileTypeFilter === 'SQUARE') return p.subType === 'Square Pile';
+        return true;
       });
 
-      pushUndoSnapshot(`Add New ${categoryLabel} "${mark}"`);
-      allElements.push(newEl);
-      document.getElementById('newPileCreatorBar').classList.add('hidden');
-      refreshKPIsAndZones();
-      rebuild3DScene();
-      setSelection([newEl.id], true);
-      scheduleAutoSave();
-      showToast(`Created new ${categoryLabel} "${mark}"`);
-    });
+      const spunCount = filteredPiles.filter(p => p.subType !== 'Square Pile').length;
+      const squareCount = filteredPiles.filter(p => p.subType === 'Square Pile').length;
 
-    // Open & Link .JSON + Overwrite .JSON + Embed in .HTML Controls
-    document.getElementById('btnOpenJson').addEventListener('click', openAndLinkJsonFile);
-    document.getElementById('btnOverwriteJson').addEventListener('click', saveOverwriteJsonFile);
-    document.getElementById('btnExportEmbeddedHtml').addEventListener('click', exportStandaloneHtmlWithEmbeddedData);
+      // Build group definitions for Area Highlighting & Summary Badges
+      const isAreaMode = printHighlightMode.startsWith('AREA_');
+      const getGroupKey = (p) => {
+        if (printHighlightMode === 'AREA_ZONE') return (p.zone || '').trim() || 'Unassigned Zone';
+        if (printHighlightMode === 'AREA_RIG') return (p.rig || '').trim() || 'Unassigned Rig';
+        if (printHighlightMode === 'AREA_LOOP') return (p.loop || '').trim() || 'Unassigned Loop';
+        if (printHighlightMode === 'TYPE') return p.subType === 'Square Pile' ? 'Square Pile (BKK)' : 'Spun Pile (BPI)';
+        if (printHighlightMode === 'SCHEDULE') return getScheduleAnalysis(p).state;
+        const isDriven = p.status === 'Completed' || Boolean((p.actualDate || '').trim());
+        return isDriven ? 'Driven' : 'Not Driven';
+      };
 
-    // Undo, Redo & Fullscreen Controls
-    document.getElementById('btnUndo').addEventListener('click', performUndo);
-    document.getElementById('btnRedo').addEventListener('click', performRedo);
-    document.getElementById('btnFullscreen2d').addEventListener('click', () => setViewportFullscreen('2D'));
-    document.getElementById('btnFullscreen3d').addEventListener('click', () => setViewportFullscreen('3D'));
+      const groupKeys = [...new Set(filteredPiles.map(getGroupKey))].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
+      );
+      const groupColorMap = new Map();
+      groupKeys.forEach((k, idx) => {
+        groupColorMap.set(k, PRINT_AREA_PALETTE[idx % PRINT_AREA_PALETTE.length]);
+      });
 
-    window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        saveOverwriteJsonFile();
-      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
-          e.preventDefault();
-          performUndo();
+      // Update Summary Badges Bar in UI
+      if (!targetCanvas) {
+        const badgesBox = document.getElementById('printGroupBadgesList');
+        const totalBadge = document.getElementById('printTotalCountsBadge');
+        if (badgesBox && totalBadge) {
+          if (filteredPiles.length === 0) {
+            badgesBox.innerHTML = `<span class="text-slate-400 italic">No piles match the selected filter.</span>`;
+            totalBadge.textContent = 'Total: 0 piles';
+          } else if (printHighlightMode === 'PROGRESS') {
+            const periodPiles = filteredPiles.filter(isPileInSelectedPrintPeriod);
+            const drivenCnt = periodPiles.filter(p => p.status === 'Completed' || Boolean((p.actualDate || '').trim())).length;
+            const notDrivenCnt = periodPiles.length - drivenCnt;
+            badgesBox.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-emerald-50 text-emerald-800 border-emerald-300 font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Driven: <strong>${drivenCnt}</strong>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-slate-100 text-slate-700 border-slate-300 font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> Not Driven: <strong>${notDrivenCnt}</strong>
+              </span>
+              ${printIntervalType !== 'ALL' && printSelectedPeriod !== 'ALL'
+                ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-amber-50 text-amber-800 border-amber-300 font-semibold">
+                    Filtered Period Piles: <strong>${periodPiles.length}</strong> / ${filteredPiles.length}
+                  </span>`
+                : ''}
+            `;
+            totalBadge.textContent = `Visible: ${filteredPiles.length} piles (${spunCount} Spun · ${squareCount} Square)`;
+          } else if (printHighlightMode === 'SCHEDULE') {
+            const periodPiles = filteredPiles.filter(isPileInSelectedPrintPeriod);
+            const delCnt = periodPiles.filter(p => getScheduleAnalysis(p).state === 'DELAYED').length;
+            const planCnt = periodPiles.filter(p => getScheduleAnalysis(p).state === 'ON_PLAN').length;
+            const aheadCnt = periodPiles.filter(p => getScheduleAnalysis(p).state === 'AHEAD').length;
+            badgesBox.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-emerald-50 text-emerald-800 border-emerald-300 font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> On Plan: <strong>${planCnt}</strong>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-rose-50 text-rose-800 border-rose-300 font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Delayed: <strong>${delCnt}</strong>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-blue-50 text-blue-800 border-blue-300 font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Ahead: <strong>${aheadCnt}</strong>
+              </span>
+            `;
+            totalBadge.textContent = `Visible: ${filteredPiles.length} piles (${spunCount} Spun · ${squareCount} Square)`;
+          } else {
+            badgesBox.innerHTML = groupKeys.map(k => {
+              const sub = filteredPiles.filter(p => getGroupKey(p) === k);
+              const sSpun = sub.filter(p => p.subType !== 'Square Pile').length;
+              const sSq = sub.filter(p => p.subType === 'Square Pile').length;
+              const pal = groupColorMap.get(k);
+              const subDetail = printPileTypeFilter === 'ALL' && sSpun > 0 && sSq > 0
+                ? ` <span class="opacity-75 font-normal">(${sSpun} Spun / ${sSq} Sq)</span>`
+                : '';
+              return `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold ${pal.badgeBg}">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${pal.dot}"></span>
+                  ${k}: <strong>${sub.length}</strong>${subDetail}
+                </span>
+              `;
+            }).join('');
+            totalBadge.textContent = `Total: ${filteredPiles.length} piles (${spunCount} Spun · ${squareCount} Square)`;
+          }
         }
-      } else if (
-        (e.ctrlKey || e.metaKey) &&
-        (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))
-      ) {
-        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
-          e.preventDefault();
-          performRedo();
+      }
+
+      if (allElements.length === 0) return;
+
+      // Compute world bounds for drawing area (leaving space at bottom for Title Block & Legend)
+      const titleBlockH = 68;
+      const drawTop = framePad + 12;
+      const drawBottom = H - framePad - titleBlockH - 8;
+      const drawLeft = framePad + 16;
+      const drawRight = W - framePad - 16;
+      const drawW = Math.max(100, drawRight - drawLeft);
+      const drawH = Math.max(100, drawBottom - drawTop);
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const el of allElements) {
+        const r = rotate2D(el.x, el.y, alignAngleRad);
+        const pad = Math.max(el.width || 1, el.depth || 1) * 0.65;
+        minX = Math.min(minX, r.x - pad);
+        maxX = Math.max(maxX, r.x + pad);
+        minY = Math.min(minY, r.y - pad);
+        maxY = Math.max(maxY, r.y + pad);
+      }
+
+      const showPrintGrids = document.getElementById('chkPrintGrids')?.checked ?? true;
+      if (showPrintGrids) {
+        for (const g of gridLines) {
+          if (g.axis === 'V') {
+            minX = Math.min(minX, g.pos - 1.5);
+            maxX = Math.max(maxX, g.pos + 1.5);
+          } else {
+            minY = Math.min(minY, g.pos - 1.5);
+            maxY = Math.max(maxY, g.pos + 1.5);
+          }
         }
-      } else if (e.key === 'Escape' && fullscreenTarget) {
-        setViewportFullscreen(null);
       }
-    });
 
-    // Fallback hidden file input if showOpenFilePicker is unavailable
-    document.getElementById('projectJsonInput').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const data = JSON.parse(text);
-        if (!data || !Array.isArray(data.elements) || data.elements.length === 0) {
-          showToast('Invalid project JSON file.');
-          return;
+      const spanX = Math.max(1, maxX - minX);
+      const spanY = Math.max(1, maxY - minY);
+      const margin = 38;
+      const baseScale = Math.min((drawW - margin * 2) / spanX, (drawH - margin * 2) / spanY);
+      const scale = baseScale * printZoom;
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+
+      const toSX = (wx) => drawLeft + drawW / 2 + printPanX + (wx - centerX) * scale;
+      const toSY = (wy) => drawTop + drawH / 2 + printPanY - (wy - centerY) * scale;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(framePad + 2, framePad + 2, W - framePad * 2 - 4, drawBottom - framePad);
+      ctx.clip();
+
+      // 1. Draw Area Highlight Polygons (when in Area Highlight Mode: Zone / Rig / Loop)
+      if (isAreaMode && filteredPiles.length > 0) {
+        const padPx = Math.max(16, scale * 1.45);
+        for (const k of groupKeys) {
+          const groupPiles = filteredPiles.filter(p => getGroupKey(p) === k);
+          const pts = groupPiles.map(p => {
+            const r = rotate2D(p.x, p.y, alignAngleRad);
+            return { x: toSX(r.x), y: toSY(r.y) };
+          });
+          const pal = groupColorMap.get(k);
+          drawExpandedAreaHull(
+            ctx,
+            pts,
+            padPx,
+            pal.fill,
+            pal.stroke,
+            `${k} (${groupPiles.length} piles)`
+          );
         }
-        linkedJsonFileHandle = null;
-        linkedJsonFileName = file.name;
-        updateLinkedJsonBadge();
-
-        applyRestoredProjectPayload(
-          {
-            ...data,
-            isCustomLoadedModel: true,
-            activeModelLabelText: data.activeModelLabelText || `Project: ${file.name}`
-          },
-          `Loaded ${file.name} (${data.elements.length} elements)`
-        );
-        scheduleAutoSave();
-      } catch (err) {
-        showToast('Failed to read project JSON file.');
-      }
-      e.target.value = '';
-    });
-
-    // Import .IFC File
-    document.getElementById('ifcFileInput').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      showToast(`Parsing ${file.name}...`);
-      try {
-        const text = await file.text();
-        const parsed = parseIfcFile(text);
-        if (parsed.length === 0) {
-          showToast('No piles, footings, or drop panels detected in this IFC file.');
-          return;
-        }
-        loadModelData(
-          parsed,
-          `Active Model: ${file.name} (${parsed.length} elements — Auto-Saved)`,
-          true
-        );
-      } catch (err) {
-        console.error(err);
-        showToast('Error parsing IFC file. Check console for details.');
-      }
-      e.target.value = '';
-    });
-
-    // Reset back to Embedded Project Piling 2.ifc Dataset
-    document.getElementById('btnResetEmbedded').addEventListener('click', () => {
-      pushUndoSnapshot('Reset to Embedded IFC');
-      const embeddedPayload = readEmbeddedHtmlDataset();
-      if (embeddedPayload) {
-        applyRestoredProjectPayload(
-          { ...embeddedPayload, isCustomLoadedModel: false },
-          `Restored embedded Project Piling 2.ifc (${embeddedPayload.elements.length} elements)`
-        );
-        scheduleAutoSave();
-      } else {
-        loadModelData(
-          createEmbeddedProjectPiling2Model(),
-          'Active Model: Project Piling 2.ifc — PMFAT New Building Phase 2 Construction (Embedded)',
-          false,
-          'Restored embedded Project Piling 2.ifc dataset'
-        );
-      }
-    });
-
-    // Auto-Straighten Grid Orientation
-    document.getElementById('btnAlignHorizontal').addEventListener('click', () => {
-      pushUndoSnapshot('Auto-Straighten Grid');
-      alignAngleRad = computeOrthogonalGridAngle(allElements);
-      gridLines = autoDetectGridLines();
-      document.getElementById('gridAngleInput').value = ((alignAngleRad * 180) / Math.PI).toFixed(1);
-      pan2dX = 0;
-      pan2dY = 0;
-      renderGridChips();
-      render2DCanvas();
-      rebuild3DScene();
-      rebuild3DGrids();
-      scheduleAutoSave();
-      showToast(`Grid aligned orthogonal (${((alignAngleRad * 180) / Math.PI).toFixed(1)}°)`);
-    });
-
-    // Swap Footing 90°
-    document.getElementById('btnSwapFootingAxes').addEventListener('click', () => {
-      pushUndoSnapshot('Swap Footing 90°');
-      footingOffsetRad = (footingOffsetRad + Math.PI / 2) % (Math.PI * 2);
-      render2DCanvas();
-      rebuild3DScene();
-      scheduleAutoSave();
-      showToast('Rotated all Footings & Drop Panels by 90°');
-    });
-
-    // Manual Angle Input
-    document.getElementById('gridAngleInput').addEventListener('input', (e) => {
-      const deg = parseFloat(e.target.value) || 0;
-      alignAngleRad = (deg * Math.PI) / 180;
-      render2DCanvas();
-      rebuild3DScene();
-      rebuild3DGrids();
-      scheduleAutoSave();
-    });
-
-    // Reset Camera
-    document.getElementById('btnResetCamera').addEventListener('click', () => {
-      pan2dX = 0;
-      pan2dY = 0;
-      zoom2d = 1.0;
-      render2DCanvas();
-      set3dCameraPreset('ISO');
-    });
-
-    // 2D Mode Toggle
-    document.getElementById('btnModePlan').addEventListener('click', () => {
-      view2dMode = 'PLAN';
-      pan2dX = 0;
-      pan2dY = 0;
-      zoom2d = 1.0;
-      document.getElementById('btnModePlan').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white';
-      document.getElementById('btnModeElev').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100';
-      render2DCanvas();
-    });
-
-    document.getElementById('btnModeElev').addEventListener('click', () => {
-      view2dMode = 'ELEV';
-      pan2dX = 0;
-      pan2dY = 0;
-      zoom2d = 1.0;
-      document.getElementById('btnModeElev').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white';
-      document.getElementById('btnModePlan').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-300 hover:bg-slate-100';
-      render2DCanvas();
-    });
-
-    // 2D Layer Checkboxes
-    ['chkShowSpun2d', 'chkShowSquare2d', 'chkShowFootings2d', 'chkShowDrops2d'].forEach(id => {
-      document.getElementById(id).addEventListener('change', render2DCanvas);
-    });
-
-    // 3D Layer Checkboxes
-    document.getElementById('chkShowSpun3d').addEventListener('change', (e) => {
-      spunGroup3d.visible = e.target.checked;
-    });
-    document.getElementById('chkShowSquare3d').addEventListener('change', (e) => {
-      squareGroup3d.visible = e.target.checked;
-    });
-    document.getElementById('chkShowFootings3d').addEventListener('change', (e) => {
-      footingsGroup3d.visible = e.target.checked;
-    });
-    document.getElementById('chkShowDrops3d').addEventListener('change', (e) => {
-      dropsGroup3d.visible = e.target.checked;
-    });
-
-    // Table Search & Filters
-    document.getElementById('searchInput').addEventListener('input', renderTable);
-    document.getElementById('categoryFilter').addEventListener('change', renderTable);
-    document.getElementById('contractorFilter').addEventListener('change', renderTable);
-    document.getElementById('zoneFilter').addEventListener('change', renderTable);
-    document.getElementById('rigFilter').addEventListener('change', renderTable);
-    document.getElementById('loopFilter').addEventListener('change', renderTable);
-
-    // Update Single Element Revision & Geometry Properties
-    document.getElementById('btnUpdateElement').addEventListener('click', () => {
-      if (selectedIds.size !== 1) return;
-      const onlyId = [...selectedIds][0];
-      const el = allElements.find(x => x.id === onlyId);
-      if (!el) return;
-
-      pushUndoSnapshot(`Save Revision (${el.mark})`);
-      const newMark = document.getElementById('inspMark').value.trim();
-      if (newMark) el.mark = newMark;
-
-      const newTypeCode = document.getElementById('inspTypeSelect').value;
-      if (newTypeCode === 'SPUN') {
-        el.category = 'PILE';
-        el.categoryLabel = 'Spun Pile';
-        el.subType = 'Spun Pile';
-        el.ifcClass = 'IFCPILE';
-        el.isCircular = true;
-      } else if (newTypeCode === 'SQUARE') {
-        el.category = 'PILE';
-        el.categoryLabel = 'Square Pile';
-        el.subType = 'Square Pile';
-        el.ifcClass = 'IFCPILE';
-        el.isCircular = false;
-      } else if (newTypeCode === 'FOOTING') {
-        el.category = 'FOOTING';
-        el.categoryLabel = 'Footing';
-        el.subType = 'Footing / Pile Cap';
-        el.ifcClass = 'IFCFOOTING';
-        el.isCircular = false;
-      } else if (newTypeCode === 'DROPPANEL') {
-        el.category = 'DROPPANEL';
-        el.categoryLabel = 'Drop Panel';
-        el.subType = 'Drop Panel';
-        el.ifcClass = 'IFCSLAB';
-        el.isCircular = false;
       }
 
-      const famInput = document.getElementById('inspFamilyTypeInput').value.trim();
-      if (famInput) el.familyType = famInput;
-
-      const nx = parseFloat(document.getElementById('inspPosX').value);
-      const ny = parseFloat(document.getElementById('inspPosY').value);
-      const nz = parseFloat(document.getElementById('inspPosZ').value);
-      if (!Number.isNaN(nx)) el.x = Number(nx.toFixed(3));
-      if (!Number.isNaN(ny)) el.y = Number(ny.toFixed(3));
-      if (!Number.isNaN(nz)) el.z = Number(nz.toFixed(3));
-
-      const wMm = parseFloat(document.getElementById('inspWidthMm').value);
-      const dMm = parseFloat(document.getElementById('inspDepthMm').value);
-      const lenM = parseFloat(document.getElementById('inspLengthM').value);
-
-      if (!Number.isNaN(wMm) && wMm > 0) el.width = Number((wMm / 1000).toFixed(3));
-      if (el.isCircular) {
-        el.depth = el.width;
-      } else if (!Number.isNaN(dMm) && dMm > 0) {
-        el.depth = Number((dMm / 1000).toFixed(3));
-      }
-      if (!Number.isNaN(lenM) && lenM > 0) el.lengthOrThick = Number(lenM.toFixed(3));
-
-      el.sectionText = el.isCircular
-        ? `Ø${Math.round(el.width * 1000)} mm`
-        : `${Math.round(el.width * 1000)} × ${Math.round(el.depth * 1000)} mm`;
-      el.volume = computeElementVolumeFromDims(el.category, el.isCircular, el.width, el.depth, el.lengthOrThick);
-
-      el.zone = document.getElementById('inspZone').value.trim() || el.zone;
-      el.rig = document.getElementById('inspRig').value.trim() || el.rig;
-      el.planDate = document.getElementById('inspPlanDate').value;
-      el.workDate = el.planDate;
-      el.actualDate = document.getElementById('inspActualDate').value;
-      el.status = document.getElementById('inspStatus').value;
-      el.revTag = document.getElementById('inspRevTag').value.trim() || 'Rev.0';
-      el.loop = document.getElementById('inspLoop').value.trim();
-      el.notes = document.getElementById('inspNotes').value.trim();
-
-      if (el.actualDate && el.status === 'Pending') {
-        el.status = 'Completed';
-      }
-      normalizeElementScheduleFields(el);
-
-      refreshKPIsAndZones();
-      rebuild3DScene();
-      refreshSelectionUI(false);
-      scheduleAutoSave();
-      showToast(`Saved revision for ${el.mark}`);
-    });
-
-    // Clear Inspector Fields to Blank (Zone, Rig ID, Planned Date, Actual Date, Status, Revision Tag, Loop, Notes)
-    function clearInspectorFieldsHandler() {
-      if (selectedIds.size > 0) {
-        pushUndoSnapshot(`Clear Inspector Fields (${selectedIds.size} item(s))`);
-      }
-      document.getElementById('inspZone').value = '';
-      document.getElementById('inspRig').value = '';
-      document.getElementById('inspPlanDate').value = '';
-      document.getElementById('inspActualDate').value = '';
-      document.getElementById('inspStatus').value = '';
-      document.getElementById('inspRevTag').value = '';
-      document.getElementById('inspLoop').value = '';
-      document.getElementById('inspNotes').value = '';
-
-      document.getElementById('batchZone').value = '';
-      document.getElementById('batchRig').value = '';
-      document.getElementById('batchPlanDate').value = '';
-      document.getElementById('batchActualDate').value = '';
-      document.getElementById('batchLength').value = '';
-      document.getElementById('batchRevTag').value = '';
-      document.getElementById('batchLoop').value = '';
-      document.getElementById('batchStatus').value = '';
-      document.getElementById('batchNotes').value = '';
-
-      if (selectedIds.size === 1) {
-        const onlyId = [...selectedIds][0];
-        const el = allElements.find(x => x.id === onlyId);
-        if (el) {
-          el.zone = '';
-          el.rig = '';
-          el.planDate = '';
-          el.workDate = '';
-          el.actualDate = '';
-          el.status = '';
-          el.revTag = '';
-          el.loop = '';
-          el.notes = '';
-
-          refreshKPIsAndZones();
-          renderTable();
-          render2DCanvas();
-          update3DHighlight();
-          scheduleAutoSave();
-          showToast(`Cleared fields for ${el.mark} to blank`);
-          return;
-        }
-      } else if (selectedIds.size > 1) {
-        let clearedCount = 0;
+      // 2. Draw Footing & Drop Panel Outlines (subtle architectural linework)
+      const showCaps = document.getElementById('chkPrintFootings')?.checked ?? true;
+      if (showCaps) {
         for (const el of allElements) {
-          if (!selectedIds.has(el.id)) continue;
-          el.zone = '';
-          el.rig = '';
-          el.planDate = '';
-          el.workDate = '';
-          el.actualDate = '';
-          el.status = '';
-          el.revTag = '';
-          el.loop = '';
-          el.notes = '';
-          clearedCount++;
-        }
+          if (el.category !== 'FOOTING' && el.category !== 'DROPPANEL') continue;
+          const r = rotate2D(el.x, el.y, alignAngleRad);
+          const sx = toSX(r.x);
+          const sy = toSY(r.y);
+          const totalYaw = (el.yawRad || 0) + footingOffsetRad + alignAngleRad;
+          const sw = Math.max(6, el.width * scale);
+          const sh = Math.max(6, el.depth * scale);
 
-        refreshKPIsAndZones();
-        refreshSelectionUI(false);
-        scheduleAutoSave();
-        showToast(`Cleared fields for ${clearedCount} selected items to blank`);
-        return;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(-totalYaw);
+          ctx.strokeStyle = el.category === 'DROPPANEL' ? 'rgba(217, 119, 6, 0.55)' : 'rgba(100, 116, 139, 0.55)';
+          ctx.lineWidth = 1;
+          if (el.category === 'DROPPANEL') ctx.setLineDash([3, 3]);
+          ctx.strokeRect(-sw / 2, -sh / 2, sw, sh);
+          ctx.restore();
+        }
       }
 
-      showToast('Cleared inspector fields to blank');
+      // 3. Draw Grid Lines & Grid Bubbles
+      if (showPrintGrids && gridLines.length > 0) {
+        for (const g of gridLines) {
+          const isV = g.axis === 'V';
+          ctx.save();
+          ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+          ctx.lineWidth = 0.9;
+          ctx.setLineDash([6, 4]);
+
+          if (isV) {
+            const gx = toSX(g.pos);
+            ctx.beginPath();
+            ctx.moveTo(gx, drawTop + 14);
+            ctx.lineTo(gx, drawBottom - 4);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const by = drawTop + 4;
+            ctx.beginPath();
+            ctx.arc(gx, by, 9, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 9.5px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(g.label, gx, by);
+          } else {
+            const gy = toSY(g.pos);
+            ctx.beginPath();
+            ctx.moveTo(drawLeft + 14, gy);
+            ctx.lineTo(drawRight - 4, gy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const bx = drawLeft + 4;
+            ctx.beginPath();
+            ctx.arc(bx, gy, 9, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 9.5px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(g.label, bx, gy);
+          }
+          ctx.restore();
+        }
+      }
+
+      // 4. Draw Piles (Circle for Spun Pile, Square for Square Pile)
+      const showMarks = document.getElementById('chkPrintMarks')?.checked ?? false;
+      for (const p of filteredPiles) {
+        const r = rotate2D(p.x, p.y, alignAngleRad);
+        const sx = toSX(r.x);
+        const sy = toSY(r.y);
+        const rPx = Math.max(3.6, (p.width * scale) / 2);
+        const isSquare = p.subType === 'Square Pile';
+        const inPeriod = isPileInSelectedPrintPeriod(p);
+
+        let fillCol = '#0d9488';
+        let strokeCol = '#0f172a';
+        let alpha = 1.0;
+
+        if (isAreaMode) {
+          const pal = groupColorMap.get(getGroupKey(p));
+          fillCol = pal ? pal.dot : '#0d9488';
+          strokeCol = '#ffffff';
+        } else if (printHighlightMode === 'TYPE') {
+          fillCol = isSquare ? '#0284c7' : '#0d9488';
+          strokeCol = '#0f172a';
+        } else if (printHighlightMode === 'PROGRESS') {
+          const isDriven = p.status === 'Completed' || Boolean((p.actualDate || '').trim());
+          if (!inPeriod) {
+            fillCol = '#e2e8f0';
+            strokeCol = '#94a3b8';
+            alpha = 0.45;
+          } else {
+            fillCol = isDriven ? '#10b981' : '#94a3b8';
+            strokeCol = isDriven ? '#064e3b' : '#334155';
+          }
+        } else if (printHighlightMode === 'SCHEDULE') {
+          if (!inPeriod) {
+            fillCol = '#e2e8f0';
+            strokeCol = '#94a3b8';
+            alpha = 0.45;
+          } else {
+            const sched = getScheduleAnalysis(p);
+            fillCol = sched.color2d;
+            strokeCol = '#0f172a';
+          }
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fillCol;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1.1;
+
+        ctx.beginPath();
+        if (isSquare) {
+          ctx.rect(sx - rPx, sy - rPx, rPx * 2, rPx * 2);
+        } else {
+          ctx.arc(sx, sy, rPx, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // Highlight ring when individual progress mode is active and pile matches selected period
+        if ((printHighlightMode === 'PROGRESS' || printHighlightMode === 'SCHEDULE') &&
+            printIntervalType !== 'ALL' && printSelectedPeriod !== 'ALL' && inPeriod) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rPx + 2.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (showMarks) {
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '8.5px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(p.mark, sx, sy - rPx - 2);
+        }
+        ctx.restore();
+      }
+
+      ctx.restore(); // End drawing clip
+
+      // 5. Architectural Title Block & Dynamic Legend Footer inside Canvas
+      const tbTop = H - framePad - titleBlockH;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(framePad, tbTop);
+      ctx.lineTo(W - framePad, tbTop);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(framePad + 1, tbTop + 1, W - framePad * 2 - 2, titleBlockH - 2);
+
+      // Left Box: Project & Drawing Title
+      const leftBoxW = Math.min(360, W * 0.34);
+      ctx.beginPath();
+      ctx.moveTo(framePad + leftBoxW, tbTop);
+      ctx.lineTo(framePad + leftBoxW, H - framePad);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('OVERALL PILE LAYOUT PLAN (2D)', framePad + 12, tbTop + 10);
+
+      const modeLabels = {
+        AREA_ZONE: 'Area Grouping: By Zone',
+        AREA_RIG: 'Area Grouping: By Rig',
+        AREA_LOOP: 'Area Grouping: By Loop',
+        PROGRESS: `Individual Progress (${printIntervalType === 'ALL' ? 'All Time' : `${printIntervalType}: ${printSelectedPeriod}`})`,
+        SCHEDULE: `Schedule Status (${printIntervalType === 'ALL' ? 'All Time' : `${printIntervalType}: ${printSelectedPeriod}`})`,
+        TYPE: 'Combined Pile Type (Spun & Square)'
+      };
+      ctx.fillStyle = '#334155';
+      ctx.font = '10.5px Inter, sans-serif';
+      ctx.fillText(modeLabels[printHighlightMode] || '', framePad + 12, tbTop + 28);
+
+      const filterLabel = printPileTypeFilter === 'ALL'
+        ? `Combined: ${spunCount} Spun + ${squareCount} Square = ${filteredPiles.length} Piles`
+        : `${printPileTypeFilter === 'SPUN' ? 'Spun Piles Only' : 'Square Piles Only'}: ${filteredPiles.length} Piles`;
+      ctx.fillStyle = '#0f766e';
+      ctx.font = 'bold 10.5px Inter, sans-serif';
+      ctx.fillText(filterLabel, framePad + 12, tbTop + 45);
+
+      // Right Box: Legend Swatches & Shape Key
+      let lx = framePad + leftBoxW + 14;
+      const lyRow1 = tbTop + 16;
+      const lyRow2 = tbTop + 44;
+
+      // Row 1: Shape Key (Circle = Spun, Square = Square)
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SHAPE KEY:', lx, lyRow1);
+      lx += 68;
+
+      if (printPileTypeFilter !== 'SQUARE') {
+        ctx.beginPath();
+        ctx.arc(lx + 5, lyRow1, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#0d9488';
+        ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '10.5px Inter, sans-serif';
+        ctx.fillText(`● Spun Pile (${spunCount})`, lx + 14, lyRow1);
+        lx += 125;
+      }
+
+      if (printPileTypeFilter !== 'SPUN') {
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(lx, lyRow1 - 5, 10, 10);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '10.5px Inter, sans-serif';
+        ctx.fillText(`■ Square Pile (${squareCount})`, lx + 14, lyRow1);
+        lx += 135;
+      }
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px Inter, sans-serif';
+      ctx.fillText(`Printed: ${new Date().toISOString().slice(0, 10)}`, W - framePad - 125, lyRow1);
+
+      // Row 2: Active Color / Area Group Legend
+      let gx = framePad + leftBoxW + 14;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.fillText('LEGEND:', gx, lyRow2);
+      gx += 54;
+
+      let legendEntries = [];
+      if (isAreaMode) {
+        legendEntries = groupKeys.slice(0, 6).map(k => {
+          const cnt = filteredPiles.filter(p => getGroupKey(p) === k).length;
+          return { label: `${k} (${cnt})`, color: groupColorMap.get(k).dot };
+        });
+      } else if (printHighlightMode === 'PROGRESS') {
+        const periodPiles = filteredPiles.filter(isPileInSelectedPrintPeriod);
+        const dCnt = periodPiles.filter(p => p.status === 'Completed' || Boolean((p.actualDate || '').trim())).length;
+        legendEntries = [
+          { label: `Driven (${dCnt})`, color: '#10b981' },
+          { label: `Not Driven (${periodPiles.length - dCnt})`, color: '#94a3b8' }
+        ];
+      } else if (printHighlightMode === 'SCHEDULE') {
+        const periodPiles = filteredPiles.filter(isPileInSelectedPrintPeriod);
+        legendEntries = [
+          { label: `On Plan (${periodPiles.filter(p => getScheduleAnalysis(p).state === 'ON_PLAN').length})`, color: '#10b981' },
+          { label: `Delayed (${periodPiles.filter(p => getScheduleAnalysis(p).state === 'DELAYED').length})`, color: '#ef4444' },
+          { label: `Ahead (${periodPiles.filter(p => getScheduleAnalysis(p).state === 'AHEAD').length})`, color: '#3b82f6' }
+        ];
+      } else {
+        legendEntries = [
+          { label: `Spun Pile (${spunCount})`, color: '#0d9488' },
+          { label: `Square Pile (${squareCount})`, color: '#0284c7' }
+        ];
+      }
+
+      for (const item of legendEntries) {
+        if (gx > W - framePad - 110) break;
+        ctx.fillStyle = item.color;
+        ctx.beginPath();
+        ctx.arc(gx + 5, lyRow2, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.fillText(item.label, gx + 14, lyRow2);
+        gx += ctx.measureText(item.label).width + 26;
+      }
     }
 
-    document.getElementById('btnClearInspectorFields').addEventListener('click', clearInspectorFieldsHandler);
-    document.getElementById('btnClearInspectorFieldsBottom').addEventListener('click', clearInspectorFieldsHandler);
+    // Interactive Pan & Zoom on Printable 2D Layout Canvas
+    const canvasPrintable = document.getElementById('canvasPrintableLayout');
+    if (canvasPrintable) {
+      canvasPrintable.style.cursor = 'grab';
+      canvasPrintable.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        printDragState = {
+          startX: e.clientX,
+          startY: e.clientY,
+          origPanX: printPanX,
+          origPanY: printPanY
+        };
+        canvasPrintable.style.cursor = 'grabbing';
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!printDragState) return;
+        printPanX = printDragState.origPanX + (e.clientX - printDragState.startX);
+        printPanY = printDragState.origPanY + (e.clientY - printDragState.startY);
+        renderPrintableLayout();
+      });
+      window.addEventListener('mouseup', () => {
+        if (!printDragState) return;
+        printDragState = null;
+        canvasPrintable.style.cursor = 'grab';
+      });
+      canvasPrintable.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        printZoom = Math.min(10, Math.max(0.4, printZoom * factor));
+        renderPrintableLayout();
+      }, { passive: false });
+    }
 
-    // Export CSV
-    document.getElementById('btnExportCsv').addEventListener('click', () => {
-      const rows = getFilteredElements();
-      const headers = [
-        'Mark',
-        'Revision',
-        'Category',
-        'Contractor',
-        'SubType',
-        'IFCClass',
-        'FamilyType',
-        'Section',
-        'LengthOrThickness_m',
-        'Volume_m3',
-        'X_m',
-        'Y_m',
-        'Z_m',
-        'Zone',
-        'Rig',
-        'Loop',
-        'PlanWeek',
-        'PlannedDate',
-        'ActualDate',
-        'ScheduleVariance',
-        'Status',
-        'Notes'
-      ];
-      const csvLines = [headers.join(',')];
-      for (const r of rows) {
-        const sched = r.category === 'PILE' ? getScheduleAnalysis(r).label : r.status;
-        const wk = getIsoWeekInfo(r.planDate)?.shortLabel || '';
-        const vals = [
-          r.mark,
-          r.revTag || 'Rev.0',
-          r.categoryLabel,
-          getPileContractor(r),
-          r.subType,
-          r.ifcClass,
-          r.familyType,
-          r.sectionText,
-          r.lengthOrThick.toFixed(2),
-          r.volume.toFixed(3),
-          r.x.toFixed(3),
-          r.y.toFixed(3),
-          r.z.toFixed(3),
-          r.zone,
-          r.rig,
-          r.loop || '',
-          wk,
-          r.planDate,
-          r.actualDate,
-          sched,
-          r.status,
-          r.notes || ''
-        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
-        csvLines.push(vals.join(','));
-      }
-      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
+    // Printable Section UI Event Listeners
+    document.getElementById('printHighlightMode')?.addEventListener('change', (e) => {
+      printHighlightMode = e.target.value;
+      renderPrintableLayout();
+    });
+
+    document.querySelectorAll('[data-print-pile-type]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        printPileTypeFilter = btn.getAttribute('data-print-pile-type');
+        document.querySelectorAll('[data-print-pile-type]').forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'flex-1 py-1 px-2 rounded-md text-[11px] font-bold bg-indigo-600 text-white transition'
+            : 'flex-1 py-1 px-2 rounded-md text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition';
+        });
+        renderPrintableLayout();
+      });
+    });
+
+    document.querySelectorAll('[data-print-interval]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        printIntervalType = btn.getAttribute('data-print-interval');
+        document.querySelectorAll('[data-print-interval]').forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'px-2 py-1 rounded-md text-[11px] font-bold bg-teal-600 text-white transition'
+            : 'px-2 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition';
+        });
+        if (printIntervalType !== 'ALL' && !printHighlightMode.startsWith('PROGRESS') && printHighlightMode !== 'SCHEDULE') {
+          printHighlightMode = 'PROGRESS';
+          document.getElementById('printHighlightMode').value = 'PROGRESS';
+        }
+        updatePrintPeriodOptions();
+        renderPrintableLayout();
+      });
+    });
+
+    document.getElementById('printPeriodSelect')?.addEventListener('change', (e) => {
+      printSelectedPeriod = e.target.value;
+      renderPrintableLayout();
+    });
+
+    ['chkPrintFootings', 'chkPrintGrids', 'chkPrintMarks'].forEach(id => {
+      document.getElementById(id)?.addEventListener('change', () => renderPrintableLayout());
+    });
+
+    document.getElementById('btnPrintFitView')?.addEventListener('click', () => {
+      printZoom = 1.0;
+      printPanX = 0;
+      printPanY = 0;
+      renderPrintableLayout();
+    });
+
+    document.getElementById('btnDownloadLayoutPng')?.addEventListener('click', () => {
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = 2400;
+      exportCanvas.height = 1600;
+      renderPrintableLayout(exportCanvas, 2400, 1600);
+      const url = exportCanvas.toDataURL('image/png');
       const a = document.createElement('a');
       a.href = url;
-      a.download = `BIM_Piles_Foundations_Schedule_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `Overall_Pile_Layout_Plan_${new Date().toISOString().slice(0, 10)}.png`;
       a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Exported ${rows.length} rows to CSV`);
+      showToast('Downloaded high-resolution 2D Overall Pile Layout Plan (.PNG)');
+    });
+
+    document.getElementById('btnPrintLayout')?.addEventListener('click', () => {
+      renderPrintableLayout();
+      window.print();
     });
 
     // Render Loop
