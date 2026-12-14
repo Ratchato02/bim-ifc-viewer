@@ -264,9 +264,10 @@
         <div id="progressZoneCard" class="lg:col-span-5 bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between"></div>
       </div>
 
-      <!-- Loop Breakdown Card (Full-width row underneath Zone Breakdown) -->
-      <div class="grid grid-cols-1 gap-3 text-xs">
-        <div id="progressLoopCard" class="bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between"></div>
+      <!-- Loop & Rig Breakdown Cards (Side-by-side row underneath Zone Breakdown) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs">
+        <div id="progressLoopCard" class="lg:col-span-6 bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between"></div>
+        <div id="progressRigCard" class="lg:col-span-6 bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between"></div>
       </div>
 
       <!-- Weekly Progress & Planning + Pile S-Curve Chart + Executive Summary -->
@@ -4138,6 +4139,7 @@
       const contractorCard = document.getElementById('progressContractorCard');
       const zoneCard = document.getElementById('progressZoneCard');
       const loopCard = document.getElementById('progressLoopCard');
+      const rigCard = document.getElementById('progressRigCard');
 
       if (progressViewMode === 'STATUS') {
         legendBar.innerHTML = `
@@ -4203,6 +4205,7 @@
         contractorCard.innerHTML = '';
         zoneCard.innerHTML = '';
         if (loopCard) loopCard.innerHTML = '';
+        if (rigCard) rigCard.innerHTML = '';
         renderWeeklyScheduleTable();
         renderPileSCurve();
         updateExecutivePileSummary();
@@ -4217,12 +4220,40 @@
         if (b === 'Unassigned') return -1;
         return a.localeCompare(b, undefined, { numeric: true });
       });
+      const rigs = [...new Set(piles.map(p => (p.rig || '').trim() || 'Unassigned'))].sort((a, b) => {
+        if (a === 'Unassigned') return 1;
+        if (b === 'Unassigned') return -1;
+        return a.localeCompare(b, undefined, { numeric: true });
+      });
+
+      const isSpunPile = (p) => p.subType !== 'Square Pile';
+      const isSquarePile = (p) => p.subType === 'Square Pile';
 
       if (progressViewMode === 'SCHEDULE') {
         const analyzed = piles.map(p => ({ p, s: getScheduleAnalysis(p) }));
         const delayedCnt = analyzed.filter(x => x.s.state === 'DELAYED').length;
         const onPlanCnt = analyzed.filter(x => x.s.state === 'ON_PLAN').length;
         const aheadCnt = analyzed.filter(x => x.s.state === 'AHEAD').length;
+
+        const renderScheduleTypeSublines = (subAnalyzed) => {
+          const spunSub = subAnalyzed.filter(x => isSpunPile(x.p));
+          const sqSub = subAnalyzed.filter(x => isSquarePile(x.p));
+          const formatTypeLine = (label, colorCls, list) => {
+            if (list.length === 0) return '';
+            const d = list.filter(x => x.s.state === 'DELAYED').length;
+            const o = list.filter(x => x.s.state === 'ON_PLAN').length;
+            const a = list.filter(x => x.s.state === 'AHEAD').length;
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] border-t border-slate-100 pt-0.5 mt-0.5">
+                <span class="font-semibold ${colorCls}">${label} (${list.length}):</span>
+                <span class="font-mono text-slate-600">
+                  <span class="text-red-600">D:${d}</span> · <span class="text-emerald-600">P:${o}</span> · <span class="text-blue-600">A:${a}</span>
+                </span>
+              </div>
+            `;
+          };
+          return formatTypeLine('Spun', 'text-teal-700', spunSub) + formatTypeLine('Square', 'text-sky-700', sqSub);
+        };
 
         overallCard.innerHTML = `
           <div class="font-bold text-slate-800 mb-1">Overall Pile Schedule (${totalPiles} piles)</div>
@@ -4269,15 +4300,15 @@
         `;
 
         zoneCard.innerHTML = `
-          <div class="font-bold text-slate-800 mb-1">Schedule Breakdown by Zone</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] max-h-[84px] overflow-y-auto pr-1">
+          <div class="font-bold text-slate-800 mb-1">Schedule Breakdown by Zone & Pile Type</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] max-h-[125px] overflow-y-auto pr-1">
             ${zones.map(z => {
               const sub = analyzed.filter(x => (x.p.zone || 'Unassigned') === z);
               const d = sub.filter(x => x.s.state === 'DELAYED').length;
               const o = sub.filter(x => x.s.state === 'ON_PLAN').length;
               const a = sub.filter(x => x.s.state === 'AHEAD').length;
               return `
-                <div class="bg-white rounded-lg px-2 py-1 border border-slate-200">
+                <div class="bg-white rounded-lg px-2 py-1.5 border border-slate-200">
                   <div class="flex justify-between font-bold text-slate-800">
                     <span>${z}</span>
                     <span>${sub.length} piles</span>
@@ -4287,6 +4318,7 @@
                     <span class="text-emerald-600 font-semibold">Plan ${pctStr(o, sub.length)}%</span>
                     <span class="text-blue-600 font-semibold">Ahead ${pctStr(a, sub.length)}%</span>
                   </div>
+                  ${renderScheduleTypeSublines(sub)}
                 </div>
               `;
             }).join('')}
@@ -4295,15 +4327,15 @@
 
         if (loopCard) {
           loopCard.innerHTML = `
-            <div class="font-bold text-slate-800 mb-1">Schedule Breakdown by Loop</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 text-[11px] max-h-[110px] overflow-y-auto pr-1">
+            <div class="font-bold text-slate-800 mb-1">Schedule Breakdown by Loop & Pile Type</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] max-h-[135px] overflow-y-auto pr-1">
               ${loops.map(lp => {
                 const sub = analyzed.filter(x => ((x.p.loop || '').trim() || 'Unassigned') === lp);
                 const d = sub.filter(x => x.s.state === 'DELAYED').length;
                 const o = sub.filter(x => x.s.state === 'ON_PLAN').length;
                 const a = sub.filter(x => x.s.state === 'AHEAD').length;
                 return `
-                  <div class="bg-white rounded-lg px-2 py-1 border border-slate-200">
+                  <div class="bg-white rounded-lg px-2 py-1.5 border border-slate-200">
                     <div class="flex justify-between font-bold text-slate-800">
                       <span>${lp}</span>
                       <span>${sub.length} piles</span>
@@ -4313,6 +4345,35 @@
                       <span class="text-emerald-600 font-semibold">Plan ${pctStr(o, sub.length)}%</span>
                       <span class="text-blue-600 font-semibold">Ahead ${pctStr(a, sub.length)}%</span>
                     </div>
+                    ${renderScheduleTypeSublines(sub)}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        if (rigCard) {
+          rigCard.innerHTML = `
+            <div class="font-bold text-slate-800 mb-1">Schedule Breakdown by Rig & Pile Type</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] max-h-[135px] overflow-y-auto pr-1">
+              ${rigs.map(rg => {
+                const sub = analyzed.filter(x => ((x.p.rig || '').trim() || 'Unassigned') === rg);
+                const d = sub.filter(x => x.s.state === 'DELAYED').length;
+                const o = sub.filter(x => x.s.state === 'ON_PLAN').length;
+                const a = sub.filter(x => x.s.state === 'AHEAD').length;
+                return `
+                  <div class="bg-white rounded-lg px-2 py-1.5 border border-slate-200">
+                    <div class="flex justify-between font-bold text-slate-800">
+                      <span>${rg}</span>
+                      <span>${sub.length} piles</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mt-0.5 text-[10px]">
+                      <span class="text-red-600 font-semibold">Del ${pctStr(d, sub.length)}%</span>
+                      <span class="text-emerald-600 font-semibold">Plan ${pctStr(o, sub.length)}%</span>
+                      <span class="text-blue-600 font-semibold">Ahead ${pctStr(a, sub.length)}%</span>
+                    </div>
+                    ${renderScheduleTypeSublines(sub)}
                   </div>
                 `;
               }).join('')}
@@ -4323,6 +4384,31 @@
         const drivenCnt = piles.filter(isPileDriven).length;
         const remainCnt = totalPiles - drivenCnt;
         const overallPct = pctStr(drivenCnt, totalPiles);
+
+        const renderProgressTypeSublines = (subPiles) => {
+          const spunSub = subPiles.filter(isSpunPile);
+          const sqSub = subPiles.filter(isSquarePile);
+          const formatTypeBar = (label, textCls, barCls, list) => {
+            if (list.length === 0) return '';
+            const done = list.filter(isPileDriven).length;
+            const p = pctStr(done, list.length);
+            return `
+              <div class="mt-1 pt-1 border-t border-slate-100">
+                <div class="flex justify-between text-[10px]">
+                  <span class="font-semibold ${textCls}">${label}</span>
+                  <span class="text-slate-600">${done}/${list.length} (<strong class="${textCls}">${p}%</strong>)</span>
+                </div>
+                <div class="w-full h-1 bg-slate-200 rounded-full overflow-hidden mt-0.5">
+                  <div class="h-full ${barCls}" style="width: ${p}%"></div>
+                </div>
+              </div>
+            `;
+          };
+          return (
+            formatTypeBar('Spun Pile (BPI)', 'text-teal-700', 'bg-teal-500', spunSub) +
+            formatTypeBar('Square Pile (BKK)', 'text-sky-700', 'bg-sky-500', sqSub)
+          );
+        };
 
         overallCard.innerHTML = `
           <div class="flex items-center justify-between font-bold text-slate-800">
@@ -4363,14 +4449,14 @@
         `;
 
         zoneCard.innerHTML = `
-          <div class="font-bold text-slate-800 mb-1">Progress by Zone (%)</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] max-h-[84px] overflow-y-auto pr-1">
+          <div class="font-bold text-slate-800 mb-1">Progress by Zone & Pile Type (%)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] max-h-[135px] overflow-y-auto pr-1">
             ${zones.map(z => {
               const sub = piles.filter(p => (p.zone || 'Unassigned') === z);
               const done = sub.filter(isPileDriven).length;
               const pStr = pctStr(done, sub.length);
               return `
-                <div class="bg-white rounded-lg px-2 py-1 border border-slate-200">
+                <div class="bg-white rounded-lg px-2 py-1.5 border border-slate-200">
                   <div class="flex justify-between font-semibold text-slate-800">
                     <span>${z}</span>
                     <span>${done}/${sub.length} (<strong>${pStr}%</strong>)</span>
@@ -4378,6 +4464,7 @@
                   <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
                     <div class="h-full bg-emerald-500" style="width: ${pStr}%"></div>
                   </div>
+                  ${renderProgressTypeSublines(sub)}
                 </div>
               `;
             }).join('')}
@@ -4386,14 +4473,14 @@
 
         if (loopCard) {
           loopCard.innerHTML = `
-            <div class="font-bold text-slate-800 mb-1">Progress by Loop (%)</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 text-[11px] max-h-[110px] overflow-y-auto pr-1">
+            <div class="font-bold text-slate-800 mb-1">Progress by Loop & Pile Type (%)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] max-h-[145px] overflow-y-auto pr-1">
               ${loops.map(lp => {
                 const sub = piles.filter(p => ((p.loop || '').trim() || 'Unassigned') === lp);
                 const done = sub.filter(isPileDriven).length;
                 const pStr = pctStr(done, sub.length);
                 return `
-                  <div class="bg-white rounded-lg px-2 py-1 border border-slate-200">
+                  <div class="bg-white rounded-lg px-2 py-1.5 border border-slate-200">
                     <div class="flex justify-between font-semibold text-slate-800">
                       <span>${lp}</span>
                       <span>${done}/${sub.length} (<strong>${pStr}%</strong>)</span>
@@ -4401,6 +4488,32 @@
                     <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
                       <div class="h-full bg-indigo-500" style="width: ${pStr}%"></div>
                     </div>
+                    ${renderProgressTypeSublines(sub)}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        if (rigCard) {
+          rigCard.innerHTML = `
+            <div class="font-bold text-slate-800 mb-1">Progress by Rig & Pile Type (%)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] max-h-[145px] overflow-y-auto pr-1">
+              ${rigs.map(rg => {
+                const sub = piles.filter(p => ((p.rig || '').trim() || 'Unassigned') === rg);
+                const done = sub.filter(isPileDriven).length;
+                const pStr = pctStr(done, sub.length);
+                return `
+                  <div class="bg-white rounded-lg px-2 py-1.5 border border-slate-200">
+                    <div class="flex justify-between font-semibold text-slate-800">
+                      <span>${rg}</span>
+                      <span>${done}/${sub.length} (<strong>${pStr}%</strong>)</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+                      <div class="h-full bg-amber-500" style="width: ${pStr}%"></div>
+                    </div>
+                    ${renderProgressTypeSublines(sub)}
                   </div>
                 `;
               }).join('')}
