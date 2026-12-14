@@ -264,6 +264,11 @@
         <div id="progressZoneCard" class="lg:col-span-5 bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between"></div>
       </div>
 
+      <!-- Loop Breakdown Card (Full-width row underneath Zone Breakdown) -->
+      <div class="grid grid-cols-1 gap-3 text-xs">
+        <div id="progressLoopCard" class="bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between"></div>
+      </div>
+
       <!-- Weekly Progress & Planning + Pile S-Curve Chart + Executive Summary -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 pt-1">
         <!-- Left: Interactive Weekly Progress / S-Curve Chart -->
@@ -633,9 +638,9 @@
               id="searchInput"
               type="text"
               placeholder="Search Mark, Family/Type, Revision, Contractor, Zone, Rig, Date..."
-              class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-teal-600"
+              class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-teal-600"
             />
-            <select id="categoryFilter" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-teal-600">
+            <select id="categoryFilter" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-teal-600">
               <option value="ALL">All Categories (Spun + Square + Footings + Drops)</option>
               <option value="SPUN">Spun Piles Only (TOC_Pile_Spun_Rc-R1)</option>
               <option value="SQUARE">Square Piles Only (TOC_Pile_Square_Rc-R0)</option>
@@ -647,9 +652,15 @@
               <option value="BKK">BKK (Square Pile)</option>
               <option value="BPI">BPI (Spun Pile)</option>
             </select>
-            <div class="sm:col-span-3 flex gap-2">
-              <select id="zoneFilter" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-teal-600">
-                <option value="ALL">All Zones / Rigs</option>
+            <div class="sm:col-span-5 flex flex-wrap sm:flex-nowrap gap-2">
+              <select id="zoneFilter" class="flex-1 min-w-[95px] px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-teal-600">
+                <option value="ALL">All Zones</option>
+              </select>
+              <select id="rigFilter" class="flex-1 min-w-[90px] px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-teal-600">
+                <option value="ALL">All Rigs</option>
+              </select>
+              <select id="loopFilter" class="flex-1 min-w-[95px] px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-teal-600">
+                <option value="ALL">All Loops</option>
               </select>
               <button id="btnExportCsv" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-2xs whitespace-nowrap transition">
                 Export CSV
@@ -4126,6 +4137,7 @@
       const overallCard = document.getElementById('progressOverallCard');
       const contractorCard = document.getElementById('progressContractorCard');
       const zoneCard = document.getElementById('progressZoneCard');
+      const loopCard = document.getElementById('progressLoopCard');
 
       if (progressViewMode === 'STATUS') {
         legendBar.innerHTML = `
@@ -4190,6 +4202,7 @@
         overallCard.innerHTML = '<span class="text-slate-400">No piles in model</span>';
         contractorCard.innerHTML = '';
         zoneCard.innerHTML = '';
+        if (loopCard) loopCard.innerHTML = '';
         renderWeeklyScheduleTable();
         renderPileSCurve();
         updateExecutivePileSummary();
@@ -4199,6 +4212,11 @@
       const pctStr = (num, den) => (den > 0 ? ((num / den) * 100).toFixed(1) : '0.0');
       const contractors = ['BKK', 'BPI'];
       const zones = [...new Set(piles.map(p => p.zone || 'Unassigned'))].sort();
+      const loops = [...new Set(piles.map(p => (p.loop || '').trim() || 'Unassigned'))].sort((a, b) => {
+        if (a === 'Unassigned') return 1;
+        if (b === 'Unassigned') return -1;
+        return a.localeCompare(b, undefined, { numeric: true });
+      });
 
       if (progressViewMode === 'SCHEDULE') {
         const analyzed = piles.map(p => ({ p, s: getScheduleAnalysis(p) }));
@@ -4274,6 +4292,33 @@
             }).join('')}
           </div>
         `;
+
+        if (loopCard) {
+          loopCard.innerHTML = `
+            <div class="font-bold text-slate-800 mb-1">Schedule Breakdown by Loop</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 text-[11px] max-h-[110px] overflow-y-auto pr-1">
+              ${loops.map(lp => {
+                const sub = analyzed.filter(x => ((x.p.loop || '').trim() || 'Unassigned') === lp);
+                const d = sub.filter(x => x.s.state === 'DELAYED').length;
+                const o = sub.filter(x => x.s.state === 'ON_PLAN').length;
+                const a = sub.filter(x => x.s.state === 'AHEAD').length;
+                return `
+                  <div class="bg-white rounded-lg px-2 py-1 border border-slate-200">
+                    <div class="flex justify-between font-bold text-slate-800">
+                      <span>${lp}</span>
+                      <span>${sub.length} piles</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mt-0.5 text-[10px]">
+                      <span class="text-red-600 font-semibold">Del ${pctStr(d, sub.length)}%</span>
+                      <span class="text-emerald-600 font-semibold">Plan ${pctStr(o, sub.length)}%</span>
+                      <span class="text-blue-600 font-semibold">Ahead ${pctStr(a, sub.length)}%</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
       } else {
         const drivenCnt = piles.filter(isPileDriven).length;
         const remainCnt = totalPiles - drivenCnt;
@@ -4338,6 +4383,30 @@
             }).join('')}
           </div>
         `;
+
+        if (loopCard) {
+          loopCard.innerHTML = `
+            <div class="font-bold text-slate-800 mb-1">Progress by Loop (%)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 text-[11px] max-h-[110px] overflow-y-auto pr-1">
+              ${loops.map(lp => {
+                const sub = piles.filter(p => ((p.loop || '').trim() || 'Unassigned') === lp);
+                const done = sub.filter(isPileDriven).length;
+                const pStr = pctStr(done, sub.length);
+                return `
+                  <div class="bg-white rounded-lg px-2 py-1 border border-slate-200">
+                    <div class="flex justify-between font-semibold text-slate-800">
+                      <span>${lp}</span>
+                      <span>${done}/${sub.length} (<strong>${pStr}%</strong>)</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+                      <div class="h-full bg-indigo-500" style="width: ${pStr}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
       }
 
       renderWeeklyScheduleTable();
@@ -5020,6 +5089,8 @@
       const cat = document.getElementById('categoryFilter').value;
       const contractorVal = document.getElementById('contractorFilter').value;
       const zf = document.getElementById('zoneFilter').value;
+      const rf = document.getElementById('rigFilter').value;
+      const lf = document.getElementById('loopFilter').value;
 
       return allElements.filter(el => {
         if (cat === 'SPUN' && !(el.category === 'PILE' && el.subType !== 'Square Pile')) return false;
@@ -5029,7 +5100,15 @@
         if (contractorVal !== 'ALL') {
           if (el.category !== 'PILE' || getPileContractor(el) !== contractorVal) return false;
         }
-        if (zf !== 'ALL' && el.zone !== zf && el.rig !== zf) return false;
+        if (zf !== 'ALL' && (el.zone || '') !== zf) return false;
+        if (rf !== 'ALL' && (el.rig || '') !== rf) return false;
+        if (lf !== 'ALL') {
+          if (lf === '__UNASSIGNED__') {
+            if ((el.loop || '').trim() !== '') return false;
+          } else if ((el.loop || '') !== lf) {
+            return false;
+          }
+        }
         if (q) {
           const contractorStr = getPileContractor(el);
           const schedLabel = el.category === 'PILE' ? getScheduleAnalysis(el).label : el.status;
@@ -5175,16 +5254,33 @@
       document.getElementById('badgeDropTotal').textContent = drops.length;
 
       const zoneFilter = document.getElementById('zoneFilter');
-      const prevVal = zoneFilter.value;
+      const rigFilter = document.getElementById('rigFilter');
+      const loopFilter = document.getElementById('loopFilter');
+      const prevZoneVal = zoneFilter.value;
+      const prevRigVal = rigFilter.value;
+      const prevLoopVal = loopFilter.value;
+
       const zones = [...new Set(allElements.map(e => e.zone).filter(Boolean))].sort();
       const rigs = [...new Set(allElements.map(e => e.rig).filter(Boolean))].sort();
       const loops = [...new Set(allElements.map(e => e.loop).filter(Boolean))].sort();
 
-      zoneFilter.innerHTML = `<option value="ALL">All Zones / Rigs</option>` +
-        zones.map(z => `<option value="${z}">Zone: ${z}</option>`).join('') +
-        rigs.map(r => `<option value="${r}">Rig: ${r}</option>`).join('');
-      if ([...zoneFilter.options].some(o => o.value === prevVal)) {
-        zoneFilter.value = prevVal;
+      zoneFilter.innerHTML = `<option value="ALL">All Zones</option>` +
+        zones.map(z => `<option value="${z}">${z}</option>`).join('');
+      if ([...zoneFilter.options].some(o => o.value === prevZoneVal)) {
+        zoneFilter.value = prevZoneVal;
+      }
+
+      rigFilter.innerHTML = `<option value="ALL">All Rigs</option>` +
+        rigs.map(r => `<option value="${r}">${r}</option>`).join('');
+      if ([...rigFilter.options].some(o => o.value === prevRigVal)) {
+        rigFilter.value = prevRigVal;
+      }
+
+      loopFilter.innerHTML = `<option value="ALL">All Loops</option>` +
+        `<option value="__UNASSIGNED__">(No Loop)</option>` +
+        loops.map(l => `<option value="${l}">${l}</option>`).join('');
+      if ([...loopFilter.options].some(o => o.value === prevLoopVal)) {
+        loopFilter.value = prevLoopVal;
       }
 
       const zoneDl = document.getElementById('zoneSuggestions');
@@ -5999,6 +6095,8 @@
     document.getElementById('categoryFilter').addEventListener('change', renderTable);
     document.getElementById('contractorFilter').addEventListener('change', renderTable);
     document.getElementById('zoneFilter').addEventListener('change', renderTable);
+    document.getElementById('rigFilter').addEventListener('change', renderTable);
+    document.getElementById('loopFilter').addEventListener('change', renderTable);
 
     // Update Single Element Revision & Geometry Properties
     document.getElementById('btnUpdateElement').addEventListener('click', () => {
